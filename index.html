@@ -68,7 +68,7 @@ function soyle(t){if(!AYAR.konus||!window.speechSynthesis)return;const u=new Spe
  konusuyor=true;u.onend=u.onerror=()=>{setTimeout(()=>{konusuyor=false;},600);};speechSynthesis.cancel();speechSynthesis.speak(u);}
 
 // ---- Sesli komutlar: Vosk (tablette çalışır, bip yok, ilk seferden sonra internetsiz) ----
-const KELIMELER=['dostum','hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','tarih','bugün','günlerden','hangi','gün','zar','at','yazı','tura','sayaç','kur','dakika','saniye','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','yirmi','otuz','kırk','elli','sıkıldım','canım','sıkkın','yoruldum','acıktım','açım','karides','karidesler','bilgi','dans','et','şarkı','söyle','beni','öv','harikasın','harika','güzel','üzgünüm','kötüyüm','görüşürüz','hoşça','kal','bay','yaşındasın','yaşın','yapıyorsun','[unk]'];
+const KELIMELER=['dostum','hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','tarih','bugün','günlerden','hangi','gün','zar','at','yazı','tura','sayaç','kur','dakika','saniye','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','yirmi','otuz','kırk','elli','sıkıldım','canım','sıkkın','yoruldum','acıktım','açım','karides','karidesler','bilgi','dans','et','şarkı','söyle','beni','öv','harikasın','harika','güzel','üzgünüm','kötüyüm','görüşürüz','hoşça','kal','bay','yaşındasın','yaşın','yapıyorsun','yarın','öbür','derece','sıcaklık','[unk]'];
 let tanima=null,dinliyor=false,sctx=null;
 function yukleScript(u){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
 async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
@@ -100,7 +100,7 @@ function komut(t){sonEtk=now();const v=(...k)=>k.some(x=>t.includes(x));
  if(v('uyu','iyi geceler')){soyle('İyi geceler '+AYAR.isim);setTimeout(()=>setMod('uyku'),1500);return;}
  if(mod==='uyku'||mod==='uykulu'){S.esne();setMod('normal');}
  if(v('sayaç','dakika','saniye')){let n=0;t.split(' ').forEach(w=>{if(SAYI[w])n+=SAYI[w];});if(!n)n=1;const sn=v('saniye')?n:n*60;sayacBitis=now()+sn*1000;setMod('mutlu',1500);soyle(`${n} ${v('saniye')?'saniye':'dakika'} sayaç kuruldu`);return;}
- if(v('hava')){havaGoster();return;}
+ if(v('hava','derece','sıcaklık')){havaGoster(v('öbür')?2:v('yarın')?1:0);return;}
  if(v('saat')){const d=new Date();setMod('mutlu',2000);soyle(`Saat ${d.getHours()} ${String(d.getMinutes()).padStart(2,'0')}`);return;}
  if(v('tarih','günlerden','hangi gün','bugün')){setMod('mutlu',2500);soyle('Bugün '+new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}));return;}
  if(v('zar')){const z=1+(Math.random()*6|0);setMod('saskin',500);S.sas();setTimeout(()=>{setMod('mutlu',2000);soyle('Zar: '+z);},600);return;}
@@ -142,11 +142,14 @@ function wav(k){const sr=sctx.sampleRate,oran=sr/16000;let n=0;k.p.forEach(x=>n+
  yaz(0,'RIFF');dv.setUint32(4,36+m*2,true);yaz(8,'WAVEfmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,16000,true);dv.setUint32(28,32000,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);yaz(36,'data');dv.setUint32(40,m*2,true);
  for(let i=0;i<m;i++){const v=Math.max(-1,Math.min(1,tum[Math.floor(i*oran)]));dv.setInt16(44+i*2,v*32767,true);}
  let b='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=8192)b+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(b);}
-const SIS="Sen Berat'ın masasında duran sevimli, şakacı bir masaüstü robot arkadaşısın, adın Desk Buddy. Her zaman Türkçe konuş. Cevabın sesli okunacak: en fazla iki kısa cümle, emoji, madde işareti ve özel karakter kullanma. Ses kaydındaki konuşmayı anla ve cevap ver; anlaşılmıyorsa tekrar etmesini iste. Sadece şu JSON'u döndür: {\"soru\":\"kullanıcının söylediğinin yazısı\",\"cevap\":\"senin cevabın\",\"duygu\":\"mutlu|saskin|sevgi|kizgin|uykulu|normal\"}";
-async function gemini(b64){let son;
+const SIS="Sen Berat'ın masasında duran sevimli, şakacı bir masaüstü robot arkadaşısın, adın Desk Buddy. Her zaman Türkçe konuş. Cevabın sesli okunacak: en fazla iki kısa cümle, emoji, madde işareti ve özel karakter kullanma. Ses kaydındaki konuşmayı anla ve cevap ver; anlaşılmıyorsa tekrar etmesini iste. Mesajla birlikte ön kameradan anlık bir fotoğraf da gelebilir: kullanıcı görmeyle ilgili bir şey sorarsa (bu ne, nasıl görünüyorum, elimde ne var gibi) fotoğrafa bakıp cevap ver, sormuyorsa fotoğraftan hiç bahsetme. Hava sorulursa aşağıdaki hava bilgisini kullan. Sadece şu JSON'u döndür: {\"soru\":\"kullanıcının söylediğinin yazısı\",\"cevap\":\"senin cevabın\",\"duygu\":\"mutlu|saskin|sevgi|kizgin|uykulu|normal\"}";
+function kare(){try{if(vid.readyState<2)return null;const c=document.createElement('canvas');c.width=480;c.height=360;c.getContext('2d').drawImage(vid,0,0,480,360);return c.toDataURL('image/jpeg',.75).split(',')[1];}catch(e){return null;}}
+async function gemini(b64){let son;const parcalar=[{inline_data:{mime_type:'audio/wav',data:b64}}];const k=kare();if(k)parcalar.push({inline_data:{mime_type:'image/jpeg',data:k}});
+ let baglam='\nŞu anki tarih ve saat: '+new Date().toLocaleString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'})+'.';
+ try{baglam+='\nBulunduğun yerin hava bilgisi: '+havaOzet(await havaAl());}catch(e){}
  for(const m of ['gemini-flash-lite-latest','gemini-flash-latest']){
   try{const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(anahtar())}`,{method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({system_instruction:{parts:[{text:SIS}]},contents:[...gecmis,{role:'user',parts:[{inline_data:{mime_type:'audio/wav',data:b64}}]}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:1024,temperature:.8}})});
+    body:JSON.stringify({system_instruction:{parts:[{text:SIS+baglam}]},contents:[...gecmis,{role:'user',parts:parcalar}],generationConfig:{responseMimeType:'application/json',maxOutputTokens:1024,temperature:.8}})});
    const j=await r.json();if(!r.ok){son=new Error((j.error&&j.error.message)||r.status);son.kod=r.status;if(r.status===429)throw son;continue;}
    const txt=j.candidates[0].content.parts.map(p=>p.text||'').join('');return JSON.parse(txt.slice(txt.indexOf('{'),txt.lastIndexOf('}')+1));
   }catch(e){son=e;if(e.kod===429)throw e;}}
@@ -190,7 +193,17 @@ tm.addEventListener('click',()=>{if(now()-menuAcilis<600)return;tm.style.display
 // ---- Hava durumu (çift dokun) ----
 const KOD={0:['☀','açık'],1:['🌤','az bulutlu'],2:['⛅','parçalı bulutlu'],3:['☁','kapalı'],45:['🌫','sisli'],48:['🌫','sisli'],51:['🌦','çiseliyor'],53:['🌦','çiseliyor'],55:['🌦','çiseliyor'],61:['🌧','yağmurlu'],63:['🌧','yağmurlu'],65:['🌧','sağanak yağışlı'],71:['🌨','karlı'],73:['🌨','karlı'],75:['🌨','yoğun karlı'],80:['🌦','sağanak'],81:['🌧','sağanak'],82:['⛈','şiddetli sağanak'],95:['⛈','fırtınalı'],96:['⛈','fırtınalı'],99:['⛈','fırtınalı']};
 const konum={e:AYAR.enlem,b:AYAR.boylam};
-async function havaGoster(){try{const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${konum.e}&longitude=${konum.b}&current=temperature_2m,weather_code&timezone=auto`);const c=(await r.json()).current;const k=KOD[c.weather_code]||['☁',''];hava={ikon:k[0],der:Math.round(c.temperature_2m)};havaBitis=now()+6000;setMod('mutlu',6000);S.cik();soyle(`Hava ${hava.der} derece, ${k[1]}`);}catch(e){setMod('saskin',800);S.homur();}}
+let havaVeri=null,havaZaman=0;
+async function havaAl(){if(havaVeri&&now()-havaZaman<30*60*1000)return havaVeri;
+ const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${konum.e}&longitude=${konum.b}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto`);
+ havaVeri=await r.json();havaZaman=now();return havaVeri;}
+function havaOzet(j){const g=['Bugün','Yarın','Öbür gün'],d=j.daily;let t=`Şu an ${Math.round(j.current.temperature_2m)} derece, ${(KOD[j.current.weather_code]||['',''])[1]}. `;
+ for(let i=0;i<3;i++)t+=`${g[i]}: en yüksek ${Math.round(d.temperature_2m_max[i])}, en düşük ${Math.round(d.temperature_2m_min[i])} derece, ${(KOD[d.weather_code[i]]||['',''])[1]}, yağış ihtimali yüzde ${d.precipitation_probability_max[i]}. `;return t;}
+async function havaGoster(gun=0){try{const j=await havaAl();
+ if(gun===0){const c=j.current,k=KOD[c.weather_code]||['☁',''];hava={ikon:k[0],der:Math.round(c.temperature_2m)};soyle(`Hava ${hava.der} derece, ${k[1]}`);}
+ else{const d=j.daily,k=KOD[d.weather_code[gun]]||['☁',''],mx=Math.round(d.temperature_2m_max[gun]),mn=Math.round(d.temperature_2m_min[gun]);hava={ikon:k[0],der:mx+'/'+mn};
+  soyle(`${gun===1?'Yarın':'Öbür gün'} en yüksek ${mx}, en düşük ${mn} derece, ${k[1]}. Yağış ihtimali yüzde ${d.precipitation_probability_max[gun]}`);}
+ havaBitis=now()+7000;setMod('mutlu',7000);S.cik();}catch(e){setMod('saskin',800);S.homur();}}
 
 // ---- Kamera ile yüz takibi ----
 let det=null;
