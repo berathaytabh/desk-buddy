@@ -1,0 +1,18 @@
+# Desk Buddy temaları
+
+Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
+1. Bir dosyayı kopyala (ör. `klasik.json` → `benim.json`) ve değerleri değiştir.
+2. Dosya adını `liste.json` içine ekle.
+
+| Alan | Ne yapar | Örnek |
+|---|---|---|
+| `ad` | Menüde görünen isim | `"Kedi"` |
+| `renk` | Göz rengi (hex) | `"#ffd23f"` |
+| `kose` | Köşe yuvarlaklığı: 0.05 kare … 0.5 yuvarlak | `0.3` |
+| `bebek` | Göz bebeği: `yok`, `nokta`, `kedi` | `"nokta"` |
+| `genis` | Göz genişliği çarpanı | `1.1` |
+| `agiz` | Ağız çizilsin mi | `true` |
+| `piksel` | LED/piksel görünümü | `true` |
+| `anten` | Karides antenleri | `true` |
+
+Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
