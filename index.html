@@ -103,9 +103,10 @@ async function kameraBaslat(){try{
  const {FaceDetector,FilesetResolver}=await import(V+'/vision_bundle.mjs');
  const fs=await FilesetResolver.forVisionTasks(V+'/wasm');
  const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:d},runningMode:'VIDEO',minDetectionConfidence:.5});
- try{det=await FaceDetector.createFromOptions(fs,opt('GPU'));}catch(e){det=await FaceDetector.createFromOptions(fs,opt('CPU'));}
- setInterval(algila,120);
+ det=await FaceDetector.createFromOptions(fs,opt('CPU'));
+ algilaDongu();
 }catch(e){durum='Kamera açılamadı: '+(e.message||e);}}
+let algilaAra=250;function algilaDongu(){const b=now();algila();const g=now()-b;algilaAra=Math.min(1000,Math.max(250,g*4));setTimeout(algilaDongu,algilaAra);}
 function algila(){if(!det||vid.readyState<2)return;let r;try{r=det.detectForVideo(vid,now());}catch(e){return;}
  const d=r.detections&&r.detections[0],t=now();
  if(d){const b=d.boundingBox,vw=vid.videoWidth,vh=vid.videoHeight;let x=((b.originX+b.width/2)/vw-.5)*2;if(AYAR.ayna)x=-x;
