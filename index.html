@@ -62,19 +62,28 @@ const S={
 };
 let konusuyor=false;
 function soyle(t){if(!AYAR.konus||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=1.05;u.pitch=1.5;
- konusuyor=true;try{tanima&&tanima.abort();}catch(e){}
- u.onend=u.onerror=()=>{konusuyor=false;setTimeout(dinleYeniden,400);};speechSynthesis.cancel();speechSynthesis.speak(u);}
+ konusuyor=true;u.onend=u.onerror=()=>{setTimeout(()=>{konusuyor=false;},600);};speechSynthesis.cancel();speechSynthesis.speak(u);}
 
-// ---- Sesli komutlar (Chrome ses tanıma, internet gerekir) ----
-let tanima=null,dinliyor=false,dinleBekle=400,izinBekle=false;
-function dinleBaslat(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!AYAR.dinle)return;
- tanima=new SR();tanima.lang='tr-TR';tanima.continuous=true;tanima.interimResults=false;
- tanima.onstart=()=>{if(izinBekle){izinBekle=false;durum='';}};
- tanima.onresult=e=>{const r=e.results[e.results.length-1];if(r.isFinal){dinleBekle=400;komut(r[0].transcript.toLocaleLowerCase('tr-TR'));}};
- tanima.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){izinBekle=true;durum='Dinlemem için ekrana bir kez dokun';}else if(e.error==='network')dinleBekle=10000;};
- tanima.onend=()=>{dinliyor=false;if(!konusuyor&&!izinBekle)setTimeout(dinleYeniden,dinleBekle);};
- dinleYeniden();}
-function dinleYeniden(){if(!tanima||dinliyor||konusuyor||!AYAR.dinle)return;try{tanima.start();dinliyor=true;}catch(e){}}
+// ---- Sesli komutlar: Vosk (tablette çalışır, bip yok, ilk seferden sonra internetsiz) ----
+const KELIMELER=['hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','[unk]'];
+let tanima=null,dinliyor=false,sctx=null;
+function yukleScript(u){return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=u;sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});}
+async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
+ try{sctx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+ try{
+  const ms=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,channelCount:1},video:false});
+  durum='Ses modeli yükleniyor (ilk seferde biraz sürer)...';
+  await yukleScript('https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js');
+  const model=await Vosk.createModel('https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-tr-0.3.tar.gz');
+  const rec=new model.KaldiRecognizer(sctx.sampleRate,JSON.stringify(KELIMELER));
+  rec.on('result',m=>{const t=((m.result&&m.result.text)||'').replace(/\[unk\]/g,'').trim();if(t&&!konusuyor)komut(t);});
+  const src=sctx.createMediaStreamSource(ms),node=sctx.createScriptProcessor(4096,1,1);
+  node.onaudioprocess=e=>{if(konusuyor)return;try{rec.acceptWaveform(e.inputBuffer);}catch(err){}};
+  src.connect(node);node.connect(sctx.destination);try{await sctx.resume();}catch(e){}
+  dinliyor=true;durum='';
+ }catch(e){tanima=null;durum='Dinleme açılamadı: '+(e.message||e);}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{sctx&&sctx.resume();ac&&ac.resume();}catch(e){}}});
 const sec=a=>a[Math.random()*a.length|0];
 const SAKALAR=['Bilgisayar neden üşümüş? Çünkü pencereleri açık kalmış!','Karides neden utangaçmış? Çünkü kabuğuna çekilmiş!','Robotlar neden hiç acıkmaz? Çünkü hep şarjlıdırlar!','Balıklar neden internete giremez? Çünkü ağa takılırlar!'];
 function komut(t){sonEtk=now();const v=(...k)=>k.some(x=>t.includes(x));
@@ -207,7 +216,7 @@ let surum=null;
 async function surumAl(){try{const t=await (await fetch('index.html',{cache:'no-store'})).text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h;}catch(e){return null;}}
 surumAl().then(h=>surum=h);
 setInterval(async()=>{if(konusuyor||mod==='kizgin')return;const h=await surumAl();if(h!==null&&surum!==null&&h!==surum){try{sessionStorage.setItem('otobaslat','1');}catch(e){}location.reload();}},20*60*1000);
-document.addEventListener('pointerdown',()=>{try{ac&&ac.state==='suspended'&&ac.resume();}catch(e){}if(izinBekle&&tanima){dinliyor=false;try{tanima.start();dinliyor=true;}catch(e){}}});
+document.addEventListener('pointerdown',()=>{try{ac&&ac.state==='suspended'&&ac.resume();sctx&&sctx.state==='suspended'&&sctx.resume();}catch(e){}});
 async function basla(){
  const st=document.getElementById('start');if(!st)return;st.remove();
  try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
