@@ -179,12 +179,13 @@ cv.addEventListener('pointerup',e=>{if(!bas)return;const sure=now()-bas.t,oksama
 
 // ---- Tema menüsü (saate dokun) ----
 const tm=document.getElementById('tema');
-function temaMenu(){tm.innerHTML='';TEMALAR.forEach(x=>{const b=document.createElement('button');b.textContent=x.ad;b.style.color=x.renk;
- b.onclick=ev=>{ev.stopPropagation();T=x;try{localStorage.setItem('tema',x.ad);}catch(e){}tm.style.display='none';setMod('mutlu',1500);S.cik();};tm.appendChild(b);});
+let menuAcilis=0;
+function temaMenu(){menuAcilis=now();tm.innerHTML='';TEMALAR.forEach(x=>{const b=document.createElement('button');b.textContent=x.ad;b.style.color=x.renk;
+ b.onclick=ev=>{ev.stopPropagation();if(now()-menuAcilis<600)return;T=x;try{localStorage.setItem('tema',x.ad);}catch(e){}tm.style.display='none';setMod('mutlu',1500);S.cik();};tm.appendChild(b);});
  const kb=document.createElement('button');kb.textContent=anahtar()?'Yapay zekâ: açık':'Yapay zekâ anahtarı';kb.style.color='#fff';
- kb.onclick=ev=>{ev.stopPropagation();const k=prompt('Gemini API anahtarını yapıştır (silmek için boş bırak):',anahtar());if(k!==null){try{k.trim()?localStorage.setItem('gkey',k.trim()):localStorage.removeItem('gkey');}catch(e){}}tm.style.display='none';};tm.appendChild(kb);
+ kb.onclick=ev=>{ev.stopPropagation();if(now()-menuAcilis<600)return;const k=prompt('Gemini API anahtarını yapıştır (silmek için boş bırak):',anahtar());if(k!==null){try{k.trim()?localStorage.setItem('gkey',k.trim()):localStorage.removeItem('gkey');}catch(e){}}tm.style.display='none';};tm.appendChild(kb);
  tm.style.display='flex';}
-tm.addEventListener('click',()=>{tm.style.display='none';});
+tm.addEventListener('click',()=>{if(now()-menuAcilis<600)return;tm.style.display='none';});
 
 // ---- Hava durumu (çift dokun) ----
 const KOD={0:['☀','açık'],1:['🌤','az bulutlu'],2:['⛅','parçalı bulutlu'],3:['☁','kapalı'],45:['🌫','sisli'],48:['🌫','sisli'],51:['🌦','çiseliyor'],53:['🌦','çiseliyor'],55:['🌦','çiseliyor'],61:['🌧','yağmurlu'],63:['🌧','yağmurlu'],65:['🌧','sağanak yağışlı'],71:['🌨','karlı'],73:['🌨','karlı'],75:['🌨','yoğun karlı'],80:['🌦','sağanak'],81:['🌧','sağanak'],82:['⛈','şiddetli sağanak'],95:['⛈','fırtınalı'],96:['⛈','fırtınalı'],99:['⛈','fırtınalı']};
