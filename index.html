@@ -16,7 +16,7 @@ video{display:none}
 <div id="start">Başlatmak için dokun<small>Kamera ve konum izni sorarsa "İzin ver"</small></div>
 <script type="module">
 // ---- AYARLAR (istersen değiştir) ----
-const AYAR={ayna:true,konus:true,isim:'Berat',enlem:38.42,boylam:27.14};
+const AYAR={ayna:true,konus:true,dinle:true,isim:'Berat',enlem:38.42,boylam:27.14};
 // ---- TEMALAR: yeni yüz eklemek için bu listeye bir satır ekle ----
 // kose: köşe yuvarlaklığı (0.05 kare - 0.5 yuvarlak), bebek: göz bebeği (yok/nokta/kedi), agiz: ağız çiz, anten: karides antenleri
 let TEMALAR=[{ad:'Klasik',renk:'#3ff0ff',kose:.3,bebek:'yok'}];
@@ -60,7 +60,39 @@ const S={
  horul(){ton(90,140,.8,'triangle',.07);},
  selam(){ton(600,1200,.1);ton(800,1000,.1,'sine',.2,.12);ton(1000,1600,.15,'sine',.2,.24);}
 };
-function soyle(t){if(!AYAR.konus||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=1.05;u.pitch=1.5;speechSynthesis.cancel();speechSynthesis.speak(u);}
+let konusuyor=false;
+function soyle(t){if(!AYAR.konus||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=1.05;u.pitch=1.5;
+ konusuyor=true;try{tanima&&tanima.abort();}catch(e){}
+ u.onend=u.onerror=()=>{konusuyor=false;setTimeout(dinleYeniden,400);};speechSynthesis.cancel();speechSynthesis.speak(u);}
+
+// ---- Sesli komutlar (Chrome ses tanıma, internet gerekir) ----
+let tanima=null,dinliyor=false,dinleBekle=400;
+function dinleBaslat(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!AYAR.dinle)return;
+ tanima=new SR();tanima.lang='tr-TR';tanima.continuous=true;tanima.interimResults=false;
+ tanima.onresult=e=>{const r=e.results[e.results.length-1];if(r.isFinal){dinleBekle=400;komut(r[0].transcript.toLocaleLowerCase('tr-TR'));}};
+ tanima.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){AYAR.dinle=false;durum='Mikrofon izni verilmedi';}else if(e.error==='network')dinleBekle=10000;};
+ tanima.onend=()=>{dinliyor=false;if(!konusuyor)setTimeout(dinleYeniden,dinleBekle);};
+ dinleYeniden();}
+function dinleYeniden(){if(!tanima||dinliyor||konusuyor||!AYAR.dinle)return;try{tanima.start();dinliyor=true;}catch(e){}}
+const sec=a=>a[Math.random()*a.length|0];
+const SAKALAR=['Bilgisayar neden üşümüş? Çünkü pencereleri açık kalmış!','Karides neden utangaçmış? Çünkü kabuğuna çekilmiş!','Robotlar neden hiç acıkmaz? Çünkü hep şarjlıdırlar!','Balıklar neden internete giremez? Çünkü ağa takılırlar!'];
+function komut(t){sonEtk=now();const v=(...k)=>k.some(x=>t.includes(x));
+ if(v('uyu','iyi geceler')){soyle('İyi geceler '+AYAR.isim);setTimeout(()=>setMod('uyku'),1500);return;}
+ if(mod==='uyku'||mod==='uykulu'){S.esne();setMod('normal');}
+ if(v('hava')){havaGoster();return;}
+ if(v('saat')){const d=new Date();setMod('mutlu',2000);soyle(`Saat ${d.getHours()} ${String(d.getMinutes()).padStart(2,'0')}`);return;}
+ if(v('uyan','günaydın')){setMod('mutlu',2000);S.selam();soyle('Günaydın '+AYAR.isim+'!');return;}
+ if(v('nasılsın','naber','ne haber')){setMod('mutlu',2500);soyle(sec(['Harikayım!','Çok iyiyim, sen nasılsın?','Seni görünce daha iyi oldum!']));return;}
+ if(v('teşekkür','sağ ol','sağol')){setMod('sevgi',2500);soyle(sec(['Rica ederim!','Ne demek!','Her zaman!']));return;}
+ if(v('seni seviyorum','aferin','tatlısın','sevimlisin')){setMod('sevgi',3000);S.mir();soyle(sec(['Aaa, utandım!','Sen de çok tatlısın!']));return;}
+ if(v('merhaba','selam')){setMod('mutlu',2000);S.selam();soyle('Merhaba '+AYAR.isim+'!');return;}
+ if(v('adın ne','kimsin','sen kimsin')){setMod('mutlu',2500);soyle('Ben senin masa arkadaşınım!');return;}
+ if(v('şaka','fıkra','güldür')){setMod('mutlu',4000);soyle(sec(SAKALAR));return;}
+ if(v('tema','yüzünü değiştir','surat')){const i=(TEMALAR.indexOf(T)+1)%TEMALAR.length;T=TEMALAR[i];try{localStorage.setItem('tema',T.ad);}catch(e){}setMod('mutlu',1500);soyle(T.ad+' teması');return;}
+ if(v('sus','sessiz')){AYAR.konus=false;setMod('uykulu',2000);return;}
+ if(v('konuş')){AYAR.konus=true;soyle('Tamam, konuşuyorum!');return;}
+ setMod('saskin',600);S.konus();
+}
 
 // ---- Dokunma ----
 let bas=null,dokunuslar=[],sonMir=0,sonTap=0;
@@ -123,7 +155,7 @@ function algila(){if(!det||vid.readyState<2)return;let r;try{r=det.detectForVide
 // ---- Çizim ----
 function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
 function goz(cx,cy,s,bl,t){
- const w=EW*cur.w*(T.genis||1),h=Math.max(EH*cur.h*bl,EH*.05),zip=mod==='sevgi'?Math.sin(t/110)*EH*.04:0;
+ const w=EW*cur.w*(T.genis||1),h=Math.max(EH*cur.h*bl*(konusuyor?1+Math.sin(t/70)*.06:1),EH*.05),zip=mod==='sevgi'?Math.sin(t/110)*EH*.04:0;
  const x=cx+cur.x*EW*.45,y=cy+cur.y*EH*.3+zip;
  if(T.anten){ctx.strokeStyle=T.renk;ctx.lineWidth=EW*.05;ctx.lineCap='round';const sl=Math.sin(t/400+s)*EW*.15;ctx.beginPath();ctx.moveTo(x+s*w*.1,y-EH*.45);ctx.quadraticCurveTo(x+s*w*.6,y-EH*1.1,x+s*(w*1.3)+sl,y-EH*.95);ctx.stroke();}
  ctx.fillStyle=T.renk;ctx.shadowColor=T.renk;ctx.shadowBlur=EW*.15;rr(x-w/2,y-h/2,w,h,Math.min(w,h)*T.kose);ctx.fill();ctx.shadowBlur=0;
@@ -147,6 +179,7 @@ function ciz(t,bl){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  ctx.fillText(new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'}),W/2,H*.93);
  if(mod==='uyku'){ctx.fillStyle=rgba(.8);for(let i=0;i<3;i++){const p=((t/1600)+i/3)%1;ctx.globalAlpha=1-p;ctx.font=`${Math.round(H*(.04+.03*p))}px system-ui`;ctx.fillText('z',W/2+EW*1.2+p*EW*.5,CY-EH*.4-p*EH*.6);}ctx.globalAlpha=1;}
  if(hava&&t<havaBitis){ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,W,H);ctx.font=`${Math.round(H*.22)}px system-ui,sans-serif`;ctx.fillStyle='#fff';ctx.fillText(hava.ikon,W/2-H*.2,H*.55);ctx.fillStyle=T.renk;ctx.fillText(hava.der+'°',W/2+H*.2,H*.55);}
+ if(dinliyor){ctx.fillStyle=rgba(.5+.3*Math.sin(t/300));ctx.beginPath();ctx.arc(W/2,H*.97,4,0,Math.PI*2);ctx.fill();}
  if(durum){ctx.font='14px system-ui';ctx.fillStyle='rgba(255,120,120,.7)';ctx.fillText(durum,W/2,22);}
 }
 
@@ -176,6 +209,7 @@ document.getElementById('start').addEventListener('click',async()=>{
  kilit();S.selam();sonEtk=now();
  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{konum.e=p.coords.latitude;konum.b=p.coords.longitude;},()=>{});
  kameraBaslat();
+ setTimeout(dinleBaslat,1500);
 },{once:true});
 requestAnimationFrame(dongu);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
