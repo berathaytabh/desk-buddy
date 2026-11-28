@@ -66,12 +66,13 @@ function soyle(t){if(!AYAR.konus||!window.speechSynthesis)return;const u=new Spe
  u.onend=u.onerror=()=>{konusuyor=false;setTimeout(dinleYeniden,400);};speechSynthesis.cancel();speechSynthesis.speak(u);}
 
 // ---- Sesli komutlar (Chrome ses tanıma, internet gerekir) ----
-let tanima=null,dinliyor=false,dinleBekle=400;
+let tanima=null,dinliyor=false,dinleBekle=400,izinBekle=false;
 function dinleBaslat(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||!AYAR.dinle)return;
  tanima=new SR();tanima.lang='tr-TR';tanima.continuous=true;tanima.interimResults=false;
+ tanima.onstart=()=>{if(izinBekle){izinBekle=false;durum='';}};
  tanima.onresult=e=>{const r=e.results[e.results.length-1];if(r.isFinal){dinleBekle=400;komut(r[0].transcript.toLocaleLowerCase('tr-TR'));}};
- tanima.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){AYAR.dinle=false;durum='Mikrofon izni verilmedi';}else if(e.error==='network')dinleBekle=10000;};
- tanima.onend=()=>{dinliyor=false;if(!konusuyor)setTimeout(dinleYeniden,dinleBekle);};
+ tanima.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){izinBekle=true;durum='Dinlemem için ekrana bir kez dokun';}else if(e.error==='network')dinleBekle=10000;};
+ tanima.onend=()=>{dinliyor=false;if(!konusuyor&&!izinBekle)setTimeout(dinleYeniden,dinleBekle);};
  dinleYeniden();}
 function dinleYeniden(){if(!tanima||dinliyor||konusuyor||!AYAR.dinle)return;try{tanima.start();dinliyor=true;}catch(e){}}
 const sec=a=>a[Math.random()*a.length|0];
@@ -206,16 +207,16 @@ let surum=null;
 async function surumAl(){try{const t=await (await fetch('index.html',{cache:'no-store'})).text();let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h;}catch(e){return null;}}
 surumAl().then(h=>surum=h);
 setInterval(async()=>{if(konusuyor||mod==='kizgin')return;const h=await surumAl();if(h!==null&&surum!==null&&h!==surum){try{sessionStorage.setItem('otobaslat','1');}catch(e){}location.reload();}},20*60*1000);
-document.addEventListener('pointerdown',()=>{try{ac&&ac.state==='suspended'&&ac.resume();}catch(e){}});
+document.addEventListener('pointerdown',()=>{try{ac&&ac.state==='suspended'&&ac.resume();}catch(e){}if(izinBekle&&tanima){dinliyor=false;try{tanima.start();dinliyor=true;}catch(e){}}});
 async function basla(){
  const st=document.getElementById('start');if(!st)return;st.remove();
  try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+ dinleBaslat();
  try{await document.documentElement.requestFullscreen();}catch(e){}
  try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
  kilit();S.selam();sonEtk=now();
  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{konum.e=p.coords.latitude;konum.b=p.coords.longitude;},()=>{});
  kameraBaslat();
- setTimeout(dinleBaslat,1500);
 }
 document.getElementById('start').addEventListener('click',basla,{once:true});
 try{if(sessionStorage.getItem('otobaslat')){sessionStorage.removeItem('otobaslat');basla();}}catch(e){}
