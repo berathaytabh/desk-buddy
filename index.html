@@ -28,6 +28,9 @@ video{display:none}
 <div id="ytk" style="display:none;position:fixed;right:10px;bottom:10px;width:240px;height:135px;border-radius:10px;overflow:hidden;opacity:.85;z-index:5"><div id="yt"></div></div><div id="tema"></div><div id="ayar"></div>
 <div id="start">Başlatmak için dokun<small>Kamera ve konum izni sorarsa "İzin ver"</small></div>
 <script type="module">
+// ---- Eski iPhone/iPad (iOS 12) için dokunma uyarlayıcısı: PointerEvent yoksa dokunma olaylarına çevir ----
+if(!window.PointerEvent){const ekle=EventTarget.prototype.addEventListener,M={pointerdown:'touchstart',pointermove:'touchmove',pointerup:'touchend'};
+ EventTarget.prototype.addEventListener=function(tip,fn,o){if(M[tip])return ekle.call(this,M[tip],e=>{const t=e.changedTouches[0];fn({clientX:t.clientX,clientY:t.clientY,target:e.target,preventDefault(){},stopPropagation(){}});},{passive:true});return ekle.call(this,tip,fn,o);};}
 // ---- AYARLAR (istersen değiştir) ----
 const AYAR={parlama:false,sadeceIsim:true,yabanciMod:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,isim:'Berat',enlem:38.42,boylam:27.14};
 try{Object.assign(AYAR,JSON.parse(localStorage.getItem('ayarlar')||'{}'));}catch(e){}
@@ -672,7 +675,7 @@ document.addEventListener('pointerdown',()=>{try{ac&&ac.state==='suspended'&&ac.
 async function basla(){
  const st=document.getElementById('start');if(!st)return;st.remove();
  try{if(window.speechSynthesis){sesSec();const u=new SpeechSynthesisUtterance('Merhaba');u.lang='tr-TR';if(trSes)u.voice=trSes;u.volume=.6;speechSynthesis.speak(u);}}catch(e){}
- try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+ try{ac=new (window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();}catch(e){}
  dinleBaslat();
  try{await document.documentElement.requestFullscreen();}catch(e){}
  try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
