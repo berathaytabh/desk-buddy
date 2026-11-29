@@ -41,7 +41,7 @@ video{display:none}
 if(!window.PointerEvent){const ekle=EventTarget.prototype.addEventListener,M={pointerdown:'touchstart',pointermove:'touchmove',pointerup:'touchend'};
  EventTarget.prototype.addEventListener=function(tip,fn,o){if(M[tip])return ekle.call(this,M[tip],e=>{const t=e.changedTouches[0];fn({clientX:t.clientX,clientY:t.clientY,target:e.target,preventDefault(){},stopPropagation(){}});},{passive:true});return ekle.call(this,tip,fn,o);};}
 // ---- AYARLAR (istersen değiştir) ----
-const SURUM='29 Kasım 14:50';
+const SURUM='29 Kasım 22:40';
 const AYAR={arkadas:true,parlama:false,sadeceIsim:true,yabanciMod:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,sesMotoru:'otomatik',isim:'',enlem:38.42,boylam:27.14};
 try{Object.assign(AYAR,JSON.parse(localStorage.getItem('ayarlar')||'{}'));}catch(e){}
 const ayarKaydet=()=>{try{const {enlem,boylam,...a}=AYAR;localStorage.setItem('ayarlar',JSON.stringify(a));}catch(e){}};
@@ -107,14 +107,15 @@ let trSes=null;function sesSec(){try{const v=speechSynthesis.getVoices();trSes=v
 if(window.speechSynthesis){sesSec();speechSynthesis.onvoiceschanged=sesSec;}
 // ---- Dahili Türkçe ses (Piper, tabletin içinde çalışır; telefonda Türkçe ses yoksa) ----
 let piper=null,piperYuk=null,dahiliSes=null;
+const aktifYok=()=>!!(navigator.userActivation&&!navigator.userActivation.hasBeenActive);
 function piperHazirla(){if(piperYuk)return piperYuk;piperYuk=import('https://esm.sh/@mintplex-labs/piper-tts-web@1.0.5?deps=onnxruntime-web@1.18.0').then(m=>m.TtsSession.create({voiceId:'tr_TR-dfki-medium'})).then(x=>piper=x).catch(e=>{piperYuk=null;throw e;});return piperYuk;}
 const sesMotoru=()=>AYAR.sesMotoru==='otomatik'?((window.speechSynthesis&&trSes)?'telefon':'dahili'):AYAR.sesMotoru;
 async function dahiliSoyle(t){konusuyor=true;try{yt&&muzikAd&&yt.setVolume(20);}catch(e){}
  try{const x=piper||await piperHazirla();const b=await x.predict(t);if(dahiliSes)dahiliSes.pause();const a=new Audio(URL.createObjectURL(b));a.preservesPitch=false;a.webkitPreservesPitch=false;a.playbackRate=1.15;dahiliSes=a;
-  await new Promise(ok=>{a.onended=a.onerror=ok;a.play().catch(ok);});}catch(e){durum='Dahili ses yüklenemedi';setTimeout(()=>{if(durum.startsWith('Dahili'))durum='';},6000);}
+  await new Promise(ok=>{a.onended=a.onerror=ok;a.play().catch(()=>{if(aktifYok())durum='🔇 Sesim için ekrana bir kez dokun';ok();});});}catch(e){durum=aktifYok()?'🔇 Sesim için ekrana bir kez dokun':'Dahili ses yüklenemedi';setTimeout(()=>{if(durum.startsWith('Dahili'))durum='';},6000);}
  setTimeout(()=>{konusuyor=false;try{yt&&muzikAd&&yt.setVolume(70);}catch(e){}},400);}
-function soyle(t,ton2){if(!AYAR.konus)return;if(sesMotoru()==='dahili'||!window.speechSynthesis){dahiliSoyle(t);return;}const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(trSes)u.voice=trSes;u.rate=ton2?.85:1.05;u.pitch=ton2?.1:1.5;
- konusuyor=true;try{yt&&muzikAd&&yt.setVolume(20);}catch(e){}u.onend=u.onerror=()=>{setTimeout(()=>{konusuyor=false;try{yt&&muzikAd&&yt.setVolume(70);}catch(e){}},600);};if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),80);}else speechSynthesis.speak(u);}
+function soyle(t,ton2){if(!AYAR.konus)return;if(sesMotoru()==='dahili'||!window.speechSynthesis||aktifYok()){dahiliSoyle(t);return;}const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(trSes)u.voice=trSes;u.rate=ton2?.85:1.05;u.pitch=ton2?.1:1.5;
+ konusuyor=true;try{yt&&muzikAd&&yt.setVolume(20);}catch(e){}u.onend=()=>{setTimeout(()=>{konusuyor=false;try{yt&&muzikAd&&yt.setVolume(70);}catch(e){}},600);};u.onerror=e=>{if(e&&(e.error==='not-allowed'||e.error==='synthesis-failed'||e.error==='audio-busy')){dahiliSoyle(t);return;}u.onend();};if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),80);}else speechSynthesis.speak(u);}
 
 // ---- Sesli komutlar: Vosk (tablette çalışır, bip yok, ilk seferden sonra internetsiz) ----
 const KELIMELER=['dostum','hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','tarih','bugün','günlerden','hangi','gün','zar','at','yazı','tura','sayaç','kur','dakika','saniye','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','yirmi','otuz','kırk','elli','sıkıldım','canım','sıkkın','yoruldum','acıktım','açım','karides','karidesler','bilgi','dans','et','şarkı','söyle','beni','öv','harikasın','harika','güzel','üzgünüm','kötüyüm','görüşürüz','hoşça','kal','bay','yaşındasın','yaşın','yapıyorsun','yarın','öbür','derece','sıcaklık','taş','kağıt','makas','oyna','oynayalım','oyun','bam','bang','haberler','özet','özeti','günün','evet','hayır','tamam','müzik','aç','durdur','kapat','arkadaş','arkadaşını','çağır','[unk]'];
@@ -871,7 +872,7 @@ async function basla(){
  let kd=false;try{kd=localStorage.getItem('kurulum')==='1';}catch(e){}if(!kd)setTimeout(kurulumAc,600);
 }
 document.getElementById('start').addEventListener('click',basla,{once:true});
-try{if(sessionStorage.getItem('otobaslat')){sessionStorage.removeItem('otobaslat');basla();if(!(navigator.userActivation&&navigator.userActivation.hasBeenActive)){sesKilitli=true;setTimeout(()=>{if(sesKilitli)durum='🔇 Sesimi açmak için ekrana bir kez dokun';},1500);}}}catch(e){}
+try{if(sessionStorage.getItem('otobaslat')){sessionStorage.removeItem('otobaslat');basla();if(!(navigator.userActivation&&navigator.userActivation.hasBeenActive)){sesKilitli=true;piperHazirla().catch(()=>{});}}}catch(e){}
 requestAnimationFrame(dongu);
 if("serviceWorker" in navigator){const vardi=!!navigator.serviceWorker.controller;let yenilendi=false;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!vardi||yenilendi)return;yenilendi=true;try{sessionStorage.setItem("otobaslat","1");}catch(e){}location.reload();});
