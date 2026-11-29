@@ -14,5 +14,6 @@ Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
 | `agiz` | Ağız çizilsin mi | `true` |
 | `piksel` | LED/piksel görünümü | `true` |
 | `anten` | Karides antenleri | `true` |
+| `guvenlik` | Fütüristik tek göz (Güvenlik teması) | `true` |
 
 Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
