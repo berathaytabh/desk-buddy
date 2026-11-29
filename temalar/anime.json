@@ -4,12 +4,13 @@
  "renk": "#1b1b22",
  "anime": true,
  "kose": 0.3,
- "genis": 0.72,
- "kas": true,
+ "genis": 0.95,
+ "kas": false,
  "kasRenk": "#1b1b22",
- "kasKalin": 0.035,
+ "kasKalin": 0.028,
  "parilti": false,
- "iris": "#93a7c0",
+ "iris": "#93a3b8",
  "irisUst": "#4d5f80",
- "yanak": false
+ "yanak": false,
+ "irisNokta": "#2f3fae"
 }
