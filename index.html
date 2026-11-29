@@ -98,7 +98,7 @@ function soyle(t){if(!AYAR.konus)return;const tip=AYAR.sesTip||'robot';
  if(tip==='bip')bipKonus(t);else if(tip==='telefon')telefonSoyle(t);else dahiliSoyle(t,tip==='kalin');}
 
 // ---- Sesli komutlar: Vosk (tablette çalışır, bip yok, ilk seferden sonra internetsiz) ----
-const KELIMELER=['dostum','hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','tarih','bugün','günlerden','hangi','gün','zar','at','yazı','tura','sayaç','kur','dakika','saniye','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','yirmi','otuz','kırk','elli','sıkıldım','canım','sıkkın','yoruldum','acıktım','açım','karides','karidesler','bilgi','dans','et','şarkı','söyle','beni','öv','harikasın','harika','güzel','üzgünüm','kötüyüm','görüşürüz','hoşça','kal','bay','yaşındasın','yaşın','yapıyorsun','yarın','öbür','derece','sıcaklık','taş','kağıt','makas','oyna','oynayalım','oyun','bam','bang','haberler','özet','özeti','günün','[unk]'];
+const KELIMELER=['dostum','hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','tarih','bugün','günlerden','hangi','gün','zar','at','yazı','tura','sayaç','kur','dakika','saniye','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','yirmi','otuz','kırk','elli','sıkıldım','canım','sıkkın','yoruldum','acıktım','açım','karides','karidesler','bilgi','dans','et','şarkı','söyle','beni','öv','harikasın','harika','güzel','üzgünüm','kötüyüm','görüşürüz','hoşça','kal','bay','yaşındasın','yaşın','yapıyorsun','yarın','öbür','derece','sıcaklık','taş','kağıt','makas','oyna','oynayalım','oyun','bam','bang','haberler','özet','özeti','günün','durumu','[unk]'];
 let tanima=null,dinliyor=false,sctx=null;
 const adKelime=()=>{const w=AYAR.robotAd.toLocaleLowerCase('tr-TR').split(/\s+/).filter(Boolean);if(w.some(x=>x.includes('bip')))w.push('bip');return w;};
 const adGecti=t=>adKelime().some(w=>t.includes(w));
@@ -112,7 +112,12 @@ async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
   await yukleScript('https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js');
   const model=await Vosk.createModel('https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-tr-0.3.tar.gz');
   const rec=new model.KaldiRecognizer(sctx.sampleRate,JSON.stringify(KELIMELER));
-  rec.on('result',m=>{const t=((m.result&&m.result.text)||'').replace(/\[unk\]/g,'').trim();if(t&&!konusuyor)komut(t);});
+  try{rec.setWords(true);}catch(e){}
+  rec.on('result',m=>{if(konusuyor||!m.result)return;const ham=(m.result.text||'').trim(),t=ham.replace(/\[unk\]/g,' ').replace(/\s+/g,' ').trim();if(!t)return;
+   // yanlış anlamayı azalt: anlaşılmayan kelime çoksa ya da güven düşükse hiçbir şey yapma
+   const unk=(ham.match(/\[unk\]/g)||[]).length,n=t.split(' ').length;if(unk>=n)return;
+   const ws=(m.result.result||[]).filter(x=>x.word!=='[unk]');if(ws.length){const g=ws.reduce((a,x)=>a+(x.conf||0),0)/ws.length;if(g<(n<2?.92:.8))return;}
+   komut(t);});
   const src=sctx.createMediaStreamSource(ms),node=sctx.createScriptProcessor(4096,1,1);
   node.onaudioprocess=e=>{sesSeviye(e.inputBuffer.getChannelData(0));if(konusuyor)return;if(soruKayit){kayitParca(e.inputBuffer.getChannelData(0));return;}try{rec.acceptWaveform(e.inputBuffer);}catch(err){}};
   src.connect(node);node.connect(sctx.destination);try{await sctx.resume();}catch(e){}
@@ -137,8 +142,8 @@ function komut(t){sonEtk=now();const v=(...k)=>k.some(x=>t.includes(x));
  if(v('uyu','iyi geceler')){soyle('İyi geceler '+AYAR.isim);setTimeout(()=>setMod('uyku'),1500);return;}
  if(mod==='uyku'||mod==='uykulu'){S.esne();setMod('normal');}
  if(v('sayaç','dakika','saniye')){let n=0;t.split(' ').forEach(w=>{if(SAYI[w])n+=SAYI[w];});if(!n)n=1;const sn=v('saniye')?n:n*60;sayacBitis=now()+sn*1000;setMod('mutlu',1500);soyle(`${n} ${v('saniye')?'saniye':'dakika'} sayaç kuruldu`);return;}
- if(v('hava','derece','sıcaklık')){havaGoster(v('öbür')?2:v('yarın')?1:0);return;}
- if(v('saat')){const d=new Date();setMod('mutlu',2000);soyle(`Saat ${d.getHours()} ${String(d.getMinutes()).padStart(2,'0')}`);return;}
+ if((v('hava')&&v('nasıl','kaç','yarın','öbür','durumu','bugün'))||(v('derece','sıcaklık')&&v('kaç'))){havaGoster(v('öbür')?2:v('yarın')?1:0);return;}
+ if(v('saat')&&v('kaç')){const d=new Date();setMod('mutlu',2000);soyle(`Saat ${d.getHours()} ${String(d.getMinutes()).padStart(2,'0')}`);return;}
  if(v('tarih','günlerden','hangi gün','bugün')){setMod('mutlu',2500);soyle('Bugün '+new Date().toLocaleDateString('tr-TR',{day:'numeric',month:'long',weekday:'long'}));return;}
  if(v('zar')){const z=1+(Math.random()*6|0);setMod('saskin',500);S.sas();setTimeout(()=>{setMod('mutlu',2000);soyle('Zar: '+z);},600);return;}
  if(v('yazı','tura')){setMod('saskin',500);S.sas();setTimeout(()=>{setMod('mutlu',2000);soyle(Math.random()<.5?'Yazı!':'Tura!');},600);return;}
@@ -307,20 +312,26 @@ async function havaGoster(gun=0){try{const j=await havaAl();
 // ---- Kamera ile yüz takibi ----
 let det=null,jest=null,tik=0;
 async function kameraBaslat(){try{
- const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:320},height:{ideal:240}},audio:false});
+ const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
  vid.srcObject=st;await vid.play();
  const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
  const {FaceDetector,FilesetResolver}=await import(V+'/vision_bundle.mjs');
  const fs=await FilesetResolver.forVisionTasks(V+'/wasm');
- const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:d},runningMode:'VIDEO',minDetectionConfidence:.5});
+ const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:d},runningMode:'VIDEO',minDetectionConfidence:.4});
  det=await FaceDetector.createFromOptions(fs,opt('CPU'));
  algilaDongu();
  try{const {GestureRecognizer}=await import(V+'/vision_bundle.mjs');jest=await GestureRecognizer.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/gesture_recognizer/gesture_recognizer/float16/1/gesture_recognizer.task',delegate:'CPU'},runningMode:'VIDEO',numHands:1});}catch(e){}
  setTimeout(yuzTanimaYukle,3000);
 }catch(e){durum='Kamera açılamadı: '+(e.message||e);}}
 let algilaAra=250;function algilaDongu(){const b=now();algila();const g=now()-b;algilaAra=Math.min(1000,Math.max(250,g*4));setTimeout(algilaDongu,algilaAra);}
+// yüz görünmüyorsa (arkası dönük, uzakta) hareketin olduğu yöne bakar
+let hk=null,hkOnce=null,hareket=null,hareketZ=0;
+function hareketBul(){try{if(!hk){hk=document.createElement('canvas');hk.width=32;hk.height=24;}const c=hk.getContext('2d',{willReadFrequently:true});c.drawImage(vid,0,0,32,24);const d=c.getImageData(0,0,32,24).data,g=new Uint8Array(768);for(let i=0;i<768;i++)g[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;
+ if(hkOnce){let sx=0,sy=0,n=0;for(let i=0;i<768;i++)if(Math.abs(g[i]-hkOnce[i])>28){sx+=i%32;sy+=i/32|0;n++;}
+  if(n>12&&n<500){let x=(sx/n/32-.5)*2;if(AYAR.ayna)x=-x;hareket={x,y:(sy/n/24-.5)*2};hareketZ=now();}}
+ hkOnce=g;}catch(e){}}
 function algila(){if(!det||vid.readyState<2)return;tik++;if(jest&&(oyun||tik%2===0))jestAlgila();if(tik%8===0)isikOlc();let r;try{r=det.detectForVideo(vid,now());}catch(e){return;}
- const d=r.detections&&r.detections[0],t=now();
+ const t=now(),d=(r.detections||[]).reduce((a,x)=>!a||x.boundingBox.width>a.boundingBox.width?x:a,null);
  if(d){const b=d.boundingBox,vw=vid.videoWidth,vh=vid.videoHeight;let x=((b.originX+b.width/2)/vw-.5)*2;if(AYAR.ayna)x=-x;
   yuz={x,y:((b.originY+b.height/2)/vh-.5)*2};
   if(!yuzVar){
@@ -328,7 +339,8 @@ function algila(){if(!det||vid.readyState<2)return;tik++;if(jest&&(oyun||tik%2==
    else if(mod==='uyku'||mod==='uykulu')setMod('normal');
   }
   yuzVar=true;yuzSonGorulme=t;
- }else if(yuzVar&&t-yuzSonGorulme>1500){yuzVar=false;yuzGitti=t;yuz=null;}
+ }else if(yuzVar&&t-yuzSonGorulme>2500){yuzVar=false;yuzGitti=t;yuz=null;}
+ if(!yuzVar&&tik%2===0)hareketBul();
 }
 
 // ---- Aile yüz tanıma (face-api, tablette çalışır) ----
@@ -470,6 +482,7 @@ function dongu(){const t=now();
  else if(mod==='dans'){tgt.x=Math.sin(t/180);tgt.y=-Math.abs(Math.sin(t/180))*.6;}
  else if(mod==='dusun'||mod==='dinle'){}
  else if(yuz&&mod!=='uyku'){tgt.x=Math.max(-1.2,Math.min(1.2,yuz.x*1.1));tgt.y=Math.max(-1,Math.min(1,yuz.y*.9));}
+ else if(hareket&&now()-hareketZ<1500&&mod!=='uyku'){tgt.x=Math.max(-1.2,Math.min(1.2,hareket.x*1.1));tgt.y=Math.max(-1,Math.min(1,hareket.y*.8));}
  else if(t>sonrakiBakis&&(mod==='normal'||mod==='uykulu')){if(Math.random()<.35){tgt.x=0;tgt.y=0;}else{tgt.x=Math.random()*2-1;tgt.y=Math.random()*1.2-.6;}sonrakiBakis=t+1500+Math.random()*3000;}
  if(mod==='uyku'){tgt.x=0;tgt.y=.3;}
  if(mod==='normal'&&t>sonrakiOto){const r=Math.random();if(r<.5){S.konus();setMod('mutlu',900);}else if(r<.8){setMod('saskin',400);S.sas();}else{S.cik();setMod('mutlu',1200);}sonrakiOto=t+15000+Math.random()*25000;}
