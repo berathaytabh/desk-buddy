@@ -14,5 +14,13 @@ Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
 | `agiz` | Ağız çizilsin mi | `true` |
 | `piksel` | LED/piksel görünümü | `true` |
 | `anten` | Karides antenleri | `true` |
+| `arka` | Arka plan rengi | `"#f6dc8c"` |
+| `cizgi` | Gözler dolu değil, çizgi olsun | `true` |
+| `kas` / `kasRenk` | Kaşlar ve rengi | `true` |
+| `yaprak` | Başında iki yaprak | `true` |
+| `parilti` | Göz parlaması (açık zeminde `false`) | `false` |
+| `bebek: "parlak"` | Koyu göz + beyaz ışıltı | |
+| `ifade` | Kalp/yıldız/spiral ifadeleri (`false` kapatır) | `true` |
+| `kalpRenk` | Kalp göz rengi | `"#ff5a7a"` |
 
 Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
