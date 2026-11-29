@@ -26,6 +26,8 @@ Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
 | `cizirti` | Ara sıra cızırtı sesi | `true` |
 | `egil` | Üzülünce yüzünü eğip mızırdanır | `true` |
 | `mekanik` / `iris` / `kapak` | Mekanik gözler: kayan kapaklar, yana yatma, açılıp kapanan göz bebeği | `true` |
+| `anime` / `iris` / `irisUst` | Anime tarzı çizgi gözler: kalın kirpik çizgisi, degrade iris, yanak çizgileri | `true` |
+| `kasKalin` | Kaş kalınlığı | `0.035` |
 | `kalpRenk` | Kalp göz rengi | `"#ff5a7a"` |
 
 Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
