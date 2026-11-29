@@ -41,7 +41,7 @@ video{display:none}
 if(!window.PointerEvent){const ekle=EventTarget.prototype.addEventListener,M={pointerdown:'touchstart',pointermove:'touchmove',pointerup:'touchend'};
  EventTarget.prototype.addEventListener=function(tip,fn,o){if(M[tip])return ekle.call(this,M[tip],e=>{const t=e.changedTouches[0];fn({clientX:t.clientX,clientY:t.clientY,target:e.target,preventDefault(){},stopPropagation(){}});},{passive:true});return ekle.call(this,tip,fn,o);};}
 // ---- AYARLAR (istersen değiştir) ----
-const SURUM='29 Kasım 13:15';
+const SURUM='29 Kasım 13:20';
 const AYAR={arkadas:true,parlama:false,sadeceIsim:true,yabanciMod:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,sesMotoru:'otomatik',isim:'',enlem:38.42,boylam:27.14};
 try{Object.assign(AYAR,JSON.parse(localStorage.getItem('ayarlar')||'{}'));}catch(e){}
 const ayarKaydet=()=>{try{const {enlem,boylam,...a}=AYAR;localStorage.setItem('ayarlar',JSON.stringify(a));}catch(e){}};
@@ -384,7 +384,7 @@ function kamCiz(){const c=ap.querySelector('.kam canvas'),bi=ap.querySelector('.
   x.fillStyle='rgba(0,0,0,.6)';x.fillRect(320-(sonKutu.x+sonKutu.w)*320,sonKutu.y*240-20,110,20);x.fillStyle='#3ff0ff';x.font='14px system-ui';x.fillText(yabanci?'YABANCI':(kim||'yüz'),324-(sonKutu.x+sonKutu.w)*320,sonKutu.y*240-5);}
  if(sonEl){x.fillStyle='#ffd23f';sonEl.forEach(p=>{x.beginPath();x.arc(320-p.x*320,p.y*240,3,0,Math.PI*2);x.fill();});}
  const JAD={Finger_Gun:'parmak tabancası',Open_Palm:'açık el',Closed_Fist:'yumruk',Victory:'zafer',Thumb_Up:'başparmak yukarı',Thumb_Down:'başparmak aşağı',Pointing_Up:'işaret parmağı',ILoveYou:'🤟',None:'yok'};
- bi.innerHTML=`Yüz: <b>${sonKutu?(yabanci?'tanımıyor':(kim||'görüyor')):'yok'}</b> · El: <b>${JAD[sonJest]||'yok'}</b> · Sürüm: <b>${SURUM}</b> · Akıcılık: <b>${fps} kare/sn</b> · El modeli: <b>${jestDurum}</b> · Işık: <b>${Math.round(sonIsik)}</b> · Kayıtlı yüzler: <b>${Object.keys(yuzler()).join(', ')||'yok'}</b>`;}
+ bi.innerHTML=(parmakDurum&&sonEl?`Parmaklar: <b>${['Baş','İşaret','Orta','Yüzük','Serçe'].map((n,i)=>n+(parmakDurum[i]?' ✓':' ✗')).join(' · ')}</b><br>`:'')+`Yüz: <b>${sonKutu?(yabanci?'tanımıyor':(kim||'görüyor')):'yok'}</b> · El: <b>${JAD[sonJest]||'yok'}</b> · Sürüm: <b>${SURUM}</b> · Akıcılık: <b>${fps} kare/sn</b> · El modeli: <b>${jestDurum}</b> · Işık: <b>${Math.round(sonIsik)}</b> · Kayıtlı yüzler: <b>${Object.keys(yuzler()).join(', ')||'yok'}</b>`;}
 
 // ---- Hava durumu (çift dokun) ----
 const KOD={0:['☀','açık'],1:['🌤','az bulutlu'],2:['⛅','parçalı bulutlu'],3:['☁','kapalı'],45:['🌫','sisli'],48:['🌫','sisli'],51:['🌦','çiseliyor'],53:['🌦','çiseliyor'],55:['🌦','çiseliyor'],61:['🌧','yağmurlu'],63:['🌧','yağmurlu'],65:['🌧','sağanak yağışlı'],71:['🌨','karlı'],73:['🌨','karlı'],75:['🌨','yoğun karlı'],80:['🌦','sağanak'],81:['🌧','sağanak'],82:['⛈','şiddetli sağanak'],95:['⛈','fırtınalı'],96:['⛈','fırtınalı'],99:['⛈','fırtınalı']};
@@ -402,7 +402,7 @@ async function havaGoster(gun=0){try{const j=await havaAl();
  havaBitis=now()+7000;setMod('mutlu',7000);S.cik();}catch(e){setMod('saskin',800);S.homur();}}
 
 // ---- Kamera ile yüz takibi ----
-let sonKutu=null,sonEl=null,jestDurum='yok',det=null,jest=null,tik=0;
+let parmakDurum=null,sonKutu=null,sonEl=null,jestDurum='yok',det=null,jest=null,tik=0;
 async function kameraBaslat(){try{
  const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});
  vid.srcObject=st;await vid.play();
@@ -489,11 +489,12 @@ function yabanciCiz(t,tema,bl=1){if(!devre)devre=devreYap();const pr=yabanci?HUD
 
 // ---- El hareketleri ----
 let sonJest='',jestSayi=0,jestBekle=0,oyun=null;
-function parmakAcik(l,u,o){const d=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y);return d(u,0)>d(o,0)*1.05;}
+function parmakAcik(l,u,o){const m=o-1,v=(a,b)=>[l[b].x-l[a].x,l[b].y-l[a].y,(l[b].z||0)-(l[a].z||0)],a1=v(m,o),a2=v(o,u),n=x=>Math.hypot(...x)||1e-6,c=(a1[0]*a2[0]+a1[1]*a2[1]+a1[2]*a2[2])/(n(a1)*n(a2));return c>.55;}
+function basparmakAcik(l){const d=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y);return d(4,5)>d(5,9)*1.1||parmakAcik(l,4,3);}
 function jestAlgila(){let r;try{r=jest.recognizeForVideo(vid,now());}catch(e){return;}
  const l=r.landmarks&&r.landmarks[0];sonEl=l||null;
  const g=r.gestures&&r.gestures[0]&&r.gestures[0][0];let ad=g&&g.score>jestEsik()?g.categoryName:'None';
- if(l){const isaret=parmakAcik(l,8,6),orta=parmakAcik(l,12,10),yuzuk=parmakAcik(l,16,14),serce=parmakAcik(l,20,18),bas=Math.hypot(l[4].x-l[5].x,l[4].y-l[5].y)>Math.hypot(l[5].x-l[9].x,l[5].y-l[9].y)*.9;
+ if(l){const isaret=parmakAcik(l,8,6),orta=parmakAcik(l,12,10),yuzuk=parmakAcik(l,16,14),serce=parmakAcik(l,20,18),bas=basparmakAcik(l);parmakDurum=[bas,isaret,orta,yuzuk,serce];
   const yatay=Math.abs(l[8].x-l[5].x)>Math.abs(l[8].y-l[5].y)*.8;if(isaret&&!orta&&!yuzuk&&!serce&&(bas||yatay))ad='Finger_Gun';
   if(ad==='None'&&oyun){if(!isaret&&!orta&&!yuzuk&&!serce)ad='Closed_Fist';else if(isaret&&orta&&yuzuk&&serce)ad='Open_Palm';else if(isaret&&orta&&!yuzuk&&!serce)ad='Victory';}}
  if(oyun&&oyun.asama==='bak'){if(ad!=='None')oyun.gorulen.push(ad);return;}
