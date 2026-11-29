@@ -214,16 +214,16 @@ function komutCalistir(k){const i0=k.indexOf(':'),ad=(i0<0?k:k.slice(0,i0)).trim
  if(M[ad])M[ad]();}
 
 // ---- Müzik (YouTube) ----
-let yt=null,ytHazir=null,muzikAd='';
+let yt=null,ytHazir=null,muzikAd='',adaylar=[],sonAra='';
 function ytYukle(){if(ytHazir)return ytHazir;ytHazir=new Promise(ok=>{window.onYouTubeIframeAPIReady=ok;const sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc);});return ytHazir;}
 async function videoBul(q){
- try{const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=1&videoEmbeddable=true&q=${encodeURIComponent(q)}&key=${encodeURIComponent(anahtar())}`);const j=await r.json();const it=j.items&&j.items[0];if(it)return {id:it.id.videoId,ad:it.snippet.title};}catch(e){}
- if(anahtar()){try{const c=await geminiCagir([{text:`YouTube'da "${q}" için en uygun, gömülebilir müzik videosunun bağlantısını bul.`}],"İnternette arayıp sadece tek bir YouTube video bağlantısı ver. Yanıt biçimi:\nCEVAP: https://www.youtube.com/watch?v=...",true);const m=(c.cevap||'').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/);if(m)return {id:m[1],ad:q};}catch(e){}}
+ try{const r=await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=5&videoEmbeddable=true&q=${encodeURIComponent(q)}&key=${encodeURIComponent(anahtar())}`);const j=await r.json();if(j.items&&j.items.length)return j.items.map(it=>({id:it.id.videoId,ad:it.snippet.title}));}catch(e){}
+ if(anahtar()){try{const c=await geminiCagir([{text:`YouTube'da "${q}" için en uygun müzik videolarını bul.`}],"İnternette arayıp en uygun üç farklı YouTube video bağlantısını alt alta ver, resmi kanal veya resmi ses videolarını tercih et. Yanıt biçimi:\nCEVAP: bağlantılar",true);const ids=[...(c.cevap||'').matchAll(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/g)].map(m=>({id:m[1],ad:q}));if(ids.length)return ids;}catch(e){}}
  return null;}
-async function muzikCal(q){q=(q||'').trim()||'rahatlatıcı müzik';setMod('dusun');soyle(q+' arıyorum');
- const v=await videoBul(q);if(!v){setMod('uzgun',2000);soyle('Bulamadım, YouTube uygulamasında açıyorum.');setTimeout(()=>{location.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q);},1800);return;}
+async function muzikCal(q){q=(q||'').trim()||'rahatlatıcı müzik';sonAra=q;setMod('dusun');soyle(q+' arıyorum');
+ const liste=await videoBul(q);const v=liste&&liste.shift();adaylar=liste||[];if(!v){setMod('uzgun',2000);soyle('Bulamadım, YouTube uygulamasında açıyorum.');setTimeout(()=>{location.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q);},1800);return;}
  await ytYukle();muzikAd=v.ad;const kutu=document.getElementById('ytk');kutu.style.display='block';
- if(yt){yt.loadVideoById(v.id);}else{yt=new YT.Player('yt',{width:'240',height:'135',videoId:v.id,playerVars:{autoplay:1,controls:1,playsinline:1},events:{onReady:e=>{e.target.setVolume(70);e.target.playVideo();},onStateChange:e=>{if(e.data===0)muzikDur(true);}}});}
+ if(yt){yt.loadVideoById(v.id);}else{yt=new YT.Player('yt',{width:'240',height:'135',videoId:v.id,playerVars:{autoplay:1,controls:1,playsinline:1},events:{onReady:e=>{e.target.setVolume(70);e.target.playVideo();},onStateChange:e=>{if(e.data===0)muzikDur(true);},onError:()=>{const n=adaylar.shift();if(n){muzikAd=n.ad;yt.loadVideoById(n.id);}else{muzikDur(true);soyle('Bu şarkı burada çalınamıyor, YouTube uygulamasında açıyorum.');setTimeout(()=>{location.href='https://www.youtube.com/results?search_query='+encodeURIComponent(sonAra);},2200);}}}});}
  setMod('dans',3000);}
 function muzikDur(sessiz){try{yt&&yt.stopVideo();}catch(e){}document.getElementById('ytk').style.display='none';muzikAd='';if(!sessiz){setMod('normal');}}
 const muzikCaliyor=()=>!!muzikAd;
