@@ -21,6 +21,10 @@ Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
 | `parilti` | Göz parlaması (açık zeminde `false`) | `false` |
 | `bebek: "parlak"` | Koyu göz + beyaz ışıltı | |
 | `ifade` | Kalp/yıldız/spiral ifadeleri (`false` kapatır) | `true` |
+| `cerceve` / `cerceveIc` | Gözlerin etrafında kalın çerçeve | `"#2a160b"` |
+| `tarama` | Eski ekran çizgileri ve titreme | `true` |
+| `cizirti` | Ara sıra cızırtı sesi | `true` |
+| `egil` | Üzülünce yüzünü eğip mızırdanır | `true` |
 | `kalpRenk` | Kalp göz rengi | `"#ff5a7a"` |
 
 Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
