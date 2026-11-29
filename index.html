@@ -272,14 +272,17 @@ setInterval(hatirKontrol,5000);
 
 // ---- Haberler ve sabah özeti ----
 const HABER_SIS="Sen sevimli bir masaüstü robotusun. İnternette arayıp Türkiye'den ve dünyadan bugünün en önemli üç haberini Türkçe, her biri tek kısa cümle olacak şekilde, sesli okunacak düz metin olarak söyle. Emoji, madde işareti ve özel karakter kullanma. Yanıt biçimi:\nDUYGU: normal\nCEVAP: haberler";
-async function haberSoyle(){if(!anahtar()){soyle('Haberler için yapay zekâ anahtarı gerekiyor.');return;}setMod('dusun');tgt.x=.7;tgt.y=-.7;
- try{const c=await geminiCagir([{text:'Bugünün önemli haberleri neler?'}],HABER_SIS,true);setMod('normal',3000);soyle(c.cevap);}catch(e){yzHata(e);}}
+async function haberBasliklari(){const r=await fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent('https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr'));const j=await r.json();return (j.items||[]).slice(0,10).map(x=>x.title.replace(/\s+-\s+[^-]+$/,'').trim());}
+async function haberSoyle(){setMod('dusun');tgt.x=.7;tgt.y=-.7;let b=[];try{b=await haberBasliklari();}catch(e){}
+ if(!b.length){setMod('uzgun',2000);soyle('Şu an haberlere ulaşamadım, internet bağlantısını kontrol eder misin?');return;}
+ if(anahtar()){try{const c=await geminiCagir([{text:'Bugünün manşetleri:\n'+b.join('\n')}],"Sen sevimli bir masaüstü robotusun. Verilen manşetlerden en önemli üçünü seç ve Türkçe, sesli okunacak şekilde, her biri tek kısa cümle olacak biçimde özetle. Emoji ve özel karakter kullanma. Yanıt biçimi:\nDUYGU: normal\nCEVAP: özet");setMod('normal',3000);soyle(c.cevap);return;}catch(e){}}
+ setMod('normal',3000);soyle('Günün öne çıkan haberleri. '+b.slice(0,3).join('. ')+'.');}
 async function ozetSoyle(){let t=(new Date().getHours()<12?'Günaydın ':'Merhaba ')+(kim||AYAR.isim)+'! ';
  try{const j=await havaAl(),d=j.daily;t+=`Bugün hava en yüksek ${Math.round(d.temperature_2m_max[0])}, en düşük ${Math.round(d.temperature_2m_min[0])} derece, ${(KOD[d.weather_code[0]]||['',''])[1]}. `;}catch(e){}
  const bugun=new Date().toDateString(),h=hatirlatmalar().filter(x=>new Date(x.z).toDateString()===bugun);
  t+=h.length?`Bugün ${h.length} hatırlatman var: `+h.map(x=>new Date(x.z).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+' '+x.m).join(', ')+'. ':'';
  setMod('mutlu',5000);S.selam();soyle(t);
- if(anahtar())setTimeout(()=>{const bekle=setInterval(()=>{if(!konusuyor){clearInterval(bekle);haberSoyle();}},500);},1500);}
+ setTimeout(()=>{const bekle=setInterval(()=>{if(!konusuyor){clearInterval(bekle);haberSoyle();}},500);},1500);}
 function sabahMi(){const g=new Date();if(g.getHours()<5||g.getHours()>=12)return false;try{if(localStorage.getItem('ozetGun')===g.toDateString())return false;localStorage.setItem('ozetGun',g.toDateString());}catch(e){}return true;}
 
 async function soruGonder(k){if(!k.sesVar){setMod('normal');S.konus();return;}
@@ -412,7 +415,7 @@ async function kameraBaslat(){try{
  setTimeout(yuzTanimaYukle,3000);
 }catch(e){durum='Kamera açılamadı: '+(e.message||e);}}
 let algilaAra=250;function algilaDongu(){const b=now();algila();const g=now()-b;algilaAra=document.hidden?2000:Math.min(1200,Math.max(220,g*5));setTimeout(algilaDongu,algilaAra);}
-function algila(){if(!det||vid.readyState<2)return;tik++;if(jest&&(oyun||tik%3===0))jestAlgila();if(tik%10===0)isikOlc();let r;try{r=det.detectForVideo(vid,now());}catch(e){return;}
+function algila(){if(!det||vid.readyState<2)return;tik++;if(jest&&(oyun||tik%(yuzVar?2:3)===0))jestAlgila();if(tik%10===0)isikOlc();let r;try{r=det.detectForVideo(vid,now());}catch(e){return;}
  const d=r.detections&&r.detections[0],t=now();
  if(d){const b=d.boundingBox,vw=vid.videoWidth,vh=vid.videoHeight;let x=((b.originX+b.width/2)/vw-.5)*2;if(AYAR.ayna)x=-x;
   yuz={x,y:((b.originY+b.height/2)/vh-.5)*2};sonKutu={x:b.originX/vw,y:b.originY/vh,w:b.width/vw,h:b.height/vh};
@@ -485,16 +488,17 @@ function yabanciCiz(t,tema,bl=1){if(!devre)devre=devreYap();const pr=yabanci?HUD
 
 // ---- El hareketleri ----
 let sonJest='',jestSayi=0,jestBekle=0,oyun=null;
-function parmakAcik(l,u,o){const d=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y);return d(u,0)>d(o,0)*1.12;}
+function parmakAcik(l,u,o){const d=(a,b)=>Math.hypot(l[a].x-l[b].x,l[a].y-l[b].y);return d(u,0)>d(o,0)*1.05;}
 function jestAlgila(){let r;try{r=jest.recognizeForVideo(vid,now());}catch(e){return;}
  const l=r.landmarks&&r.landmarks[0];sonEl=l||null;
  const g=r.gestures&&r.gestures[0]&&r.gestures[0][0];let ad=g&&g.score>jestEsik()?g.categoryName:'None';
  if(l){const isaret=parmakAcik(l,8,6),orta=parmakAcik(l,12,10),yuzuk=parmakAcik(l,16,14),serce=parmakAcik(l,20,18),bas=Math.hypot(l[4].x-l[5].x,l[4].y-l[5].y)>Math.hypot(l[5].x-l[9].x,l[5].y-l[9].y)*.9;
-  if(isaret&&!orta&&!yuzuk&&!serce&&bas)ad='Finger_Gun';
+  const yatay=Math.abs(l[8].x-l[5].x)>Math.abs(l[8].y-l[5].y)*.8;if(isaret&&!orta&&!yuzuk&&!serce&&(bas||yatay))ad='Finger_Gun';
   if(ad==='None'&&oyun){if(!isaret&&!orta&&!yuzuk&&!serce)ad='Closed_Fist';else if(isaret&&orta&&yuzuk&&serce)ad='Open_Palm';else if(isaret&&orta&&!yuzuk&&!serce)ad='Victory';}}
  if(oyun&&oyun.asama==='bak'){if(ad!=='None')oyun.gorulen.push(ad);return;}
  if(ad===sonJest)jestSayi++;else{sonJest=ad;jestSayi=1;}
- const t=now();if(!AYAR.jestler||jestSayi!==2||ad==='None'||t<jestBekle||oyun||mod==='uyku'||soruKayit)return;jestBekle=t+3500;sonEtk=t;
+ const t=now();if(ad==='Finger_Gun'&&jestSayi===1&&t>=jestBekle&&AYAR.jestler&&!oyun&&mod!=='uyku'){jestBekle=t+3000;sonEtk=t;elGoster('isaret','goster',1500,1);ton(1200,200,.25,'square',.08);bayil();return;}
+ if(!AYAR.jestler||jestSayi!==2||ad==='None'||t<jestBekle||oyun||mod==='uyku'||soruKayit)return;jestBekle=t+3500;sonEtk=t;
  if(ad==='Open_Palm'){setMod('mutlu',2200);elGoster('acik','salla',2400,1);S.selam();soyle('Selam!');}
  else if(ad==='Thumb_Up'){setMod('heyecan',2000);elGoster('basparmak','goster',2200,1);S.cik();soyle(sec(['Süper!','Harika!','Aynen öyle!']));}
  else if(ad==='Thumb_Down'){setMod('uzgun',2500);S.homur();}
