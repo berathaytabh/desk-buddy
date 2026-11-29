@@ -1,13 +1,16 @@
 {
  "ad": "Hurdacık",
- "arka": "#6b3417",
- "renk": "#ffcf3a",
+ "arka": "#6e5f42",
+ "renk": "#d9a227",
  "kose": 0.5,
  "genis": 0.85,
  "bebek": "yok",
- "cerceve": "#2a160b",
- "cerceveIc": "#1a0e07",
+ "cerceve": "#4a4a47",
+ "cerceveIc": "#1c1b19",
  "tarama": true,
  "cizirti": true,
- "egil": true
+ "egil": true,
+ "mekanik": true,
+ "iris": "#8c5a1e",
+ "kapak": "#3a3a37"
 }

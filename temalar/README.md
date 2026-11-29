@@ -25,6 +25,7 @@ Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
 | `tarama` | Eski ekran çizgileri ve titreme | `true` |
 | `cizirti` | Ara sıra cızırtı sesi | `true` |
 | `egil` | Üzülünce yüzünü eğip mızırdanır | `true` |
+| `mekanik` / `iris` / `kapak` | Mekanik gözler: kayan kapaklar, yana yatma, açılıp kapanan göz bebeği | `true` |
 | `kalpRenk` | Kalp göz rengi | `"#ff5a7a"` |
 
 Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
