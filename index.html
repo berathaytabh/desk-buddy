@@ -86,8 +86,10 @@ const S={
  selam(){ton(600,1200,.1);ton(800,1000,.1,'sine',.2,.12);ton(1000,1600,.15,'sine',.2,.24);}
 };
 let konusuyor=false;
-function soyle(t,ton2){if(!AYAR.konus||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=ton2?.85:1.05;u.pitch=ton2?.1:1.5;
- konusuyor=true;try{yt&&muzikAd&&yt.setVolume(20);}catch(e){}u.onend=u.onerror=()=>{setTimeout(()=>{konusuyor=false;try{yt&&muzikAd&&yt.setVolume(70);}catch(e){}},600);};speechSynthesis.cancel();speechSynthesis.speak(u);}
+let trSes=null;function sesSec(){try{const v=speechSynthesis.getVoices();trSes=v.find(x=>/^tr/i.test(x.lang))||trSes;}catch(e){}}
+if(window.speechSynthesis){sesSec();speechSynthesis.onvoiceschanged=sesSec;}
+function soyle(t,ton2){if(!AYAR.konus||!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';if(trSes)u.voice=trSes;u.rate=ton2?.85:1.05;u.pitch=ton2?.1:1.5;
+ konusuyor=true;try{yt&&muzikAd&&yt.setVolume(20);}catch(e){}u.onend=u.onerror=()=>{setTimeout(()=>{konusuyor=false;try{yt&&muzikAd&&yt.setVolume(70);}catch(e){}},600);};if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(()=>speechSynthesis.speak(u),80);}else speechSynthesis.speak(u);}
 
 // ---- Sesli komutlar: Vosk (tablette çalışır, bip yok, ilk seferden sonra internetsiz) ----
 const KELIMELER=['dostum','hava','nasıl','saat','kaç','uyu','iyi','geceler','uyan','günaydın','nasılsın','naber','ne','haber','teşekkür','teşekkürler','sağ','ol','seni','seviyorum','aferin','tatlısın','sevimlisin','merhaba','selam','adın','kimsin','sen','şaka','yap','fıkra','anlat','güldür','tema','temayı','değiştir','yüzünü','surat','sus','sessiz','konuş','tarih','bugün','günlerden','hangi','gün','zar','at','yazı','tura','sayaç','kur','dakika','saniye','bir','iki','üç','dört','beş','altı','yedi','sekiz','dokuz','on','yirmi','otuz','kırk','elli','sıkıldım','canım','sıkkın','yoruldum','acıktım','açım','karides','karidesler','bilgi','dans','et','şarkı','söyle','beni','öv','harikasın','harika','güzel','üzgünüm','kötüyüm','görüşürüz','hoşça','kal','bay','yaşındasın','yaşın','yapıyorsun','yarın','öbür','derece','sıcaklık','taş','kağıt','makas','oyna','oynayalım','oyun','bam','bang','haberler','özet','özeti','günün','evet','hayır','tamam','müzik','aç','durdur','kapat','[unk]'];
@@ -669,6 +671,7 @@ setInterval(async()=>{if(konusuyor||mod==='kizgin')return;const h=await surumAl(
 document.addEventListener('pointerdown',()=>{try{ac&&ac.state==='suspended'&&ac.resume();sctx&&sctx.state==='suspended'&&sctx.resume();}catch(e){}});
 async function basla(){
  const st=document.getElementById('start');if(!st)return;st.remove();
+ try{if(window.speechSynthesis){sesSec();const u=new SpeechSynthesisUtterance('Merhaba');u.lang='tr-TR';if(trSes)u.voice=trSes;u.volume=.6;speechSynthesis.speak(u);}}catch(e){}
  try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
  dinleBaslat();
  try{await document.documentElement.requestFullscreen();}catch(e){}
