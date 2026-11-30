@@ -330,7 +330,7 @@ function hareketBul(){try{if(!hk){hk=document.createElement('canvas');hk.width=3
  if(hkOnce){let sx=0,sy=0,n=0;for(let i=0;i<768;i++)if(Math.abs(g[i]-hkOnce[i])>28){sx+=i%32;sy+=i/32|0;n++;}
   if(n>12&&n<500){let x=(sx/n/32-.5)*2;if(AYAR.ayna)x=-x;hareket={x,y:(sy/n/24-.5)*2};hareketZ=now();}}
  hkOnce=g;}catch(e){}}
-function algila(){if(!det||vid.readyState<2)return;tik++;if(jest&&(oyun||tik%2===0))jestAlgila();if(tik%8===0)isikOlc();let r;try{r=det.detectForVideo(vid,now());}catch(e){return;}
+function algila(){if(!det||vid.readyState<2)return;tik++;if(jest&&!oyun&&tik%2===0)jestAlgila();if(tik%8===0)isikOlc();let r;try{r=det.detectForVideo(vid,now());}catch(e){return;}
  const t=now(),d=(r.detections||[]).reduce((a,x)=>!a||x.boundingBox.width>a.boundingBox.width?x:a,null);
  if(d){const b=d.boundingBox,vw=vid.videoWidth,vh=vid.videoHeight;let x=((b.originX+b.width/2)/vw-.5)*2;if(AYAR.ayna)x=-x;
   yuz={x,y:((b.originY+b.height/2)/vh-.5)*2};
@@ -362,9 +362,15 @@ async function selamla(){if(!AYAR.selam)return;const k=await Promise.race([kimTa
 
 // ---- El hareketleri ----
 let sonJest='',jestSayi=0,jestBekle=0,oyun=null;
-function jestAlgila(){let r;try{r=jest.recognizeForVideo(vid,now());}catch(e){return;}
+let jestTs=0;function jestCalistir(){const t=Math.max(jestTs+1,Math.round(now()));jestTs=t;try{return jest.recognizeForVideo(vid,t);}catch(e){return null;}}
+// parmak eklem açısından el şekli: düz parmak = açık
+function parmaklar(lm){const ac=(a,b,c)=>{const ux=lm[b].x-lm[a].x,uy=lm[b].y-lm[a].y,vx=lm[c].x-lm[b].x,vy=lm[c].y-lm[b].y;return (ux*vx+uy*vy)/(Math.hypot(ux,uy)*Math.hypot(vx,vy)+1e-6)>.6;};
+ return [ac(5,6,8),ac(9,10,12),ac(13,14,16),ac(17,18,20)];}
+function hamleBul(r){if(!r)return null;const lm=r.landmarks&&r.landmarks[0];
+ if(lm){const p=parmaklar(lm),n=p.filter(Boolean).length;if(n===0)return 'taş';if(p[0]&&p[1]&&!p[2]&&!p[3])return 'makas';if(n>=4)return 'kağıt';}
+ const g=r.gestures&&r.gestures[0]&&r.gestures[0][0];if(g&&g.score>.5&&HAMLE[g.categoryName])return HAMLE[g.categoryName];return null;}
+function jestAlgila(){if(oyun)return;const r=jestCalistir();if(!r)return;
  const g=r.gestures&&r.gestures[0]&&r.gestures[0][0];const ad=g&&g.score>jestEsik()?g.categoryName:'None';
- if(oyun&&oyun.asama==='bak'){if(ad!=='None')oyun.gorulen.push(ad);return;}
  if(ad===sonJest)jestSayi++;else{sonJest=ad;jestSayi=1;}
  const t=now();if(!AYAR.jestler||jestSayi!==2||ad==='None'||t<jestBekle||oyun||mod==='uyku'||soruKayit)return;jestBekle=t+3500;sonEtk=t;
  if(ad==='Open_Palm'){setMod('dans',1500);S.selam();soyle('Selam!');}
@@ -382,10 +388,10 @@ function oyunBaslat(){if(!jest){soyle('El tanıma daha yükleniyor, biraz bekle.
  soyle('Hadi oynayalım! Elini kameraya göster.');
  const bas=()=>{if(konusuyor){setTimeout(bas,300);return;}
   ['Taş','Kağıt','Makas!'].forEach((y,i)=>setTimeout(()=>{oyunYazi=y;oyunYaziBitis=now()+700;S.sas();tgt.y=i%2?-.4:.4;},i*700));
-  setTimeout(()=>{oyun.asama='bak';},2000);setTimeout(oyunBitir,3400);};setTimeout(bas,500);}
-function oyunBitir(){const say={};oyun.gorulen.forEach(g=>{if(HAMLE[g])say[g]=(say[g]||0)+1;});const g=Object.keys(say).sort((a,b)=>say[b]-say[a])[0];oyun=null;
- if(!g){setMod('uzgun',2000);soyle('Elini göremedim, tekrar oynamak için taş kağıt makas de.');return;}
- const sen=HAMLE[g],ben=sec(['taş','kağıt','makas']),yener={'taş':'makas','kağıt':'taş','makas':'kağıt'};
+  setTimeout(()=>{if(!oyun)return;oyun.asama='bak';const iv=setInterval(()=>{if(!oyun||oyun.asama!=='bak'){clearInterval(iv);return;}const h=hamleBul(jestCalistir());if(h)oyun.gorulen.push(h);},120);},1300);setTimeout(oyunBitir,3600);};setTimeout(bas,500);}
+function oyunBitir(){if(!oyun)return;const say={};oyun.gorulen.forEach(h=>{say[h]=(say[h]||0)+1;});const h=Object.keys(say).sort((a,b)=>say[b]-say[a])[0];oyun=null;
+ if(!h){setMod('uzgun',2000);soyle('Elini göremedim, tekrar oynamak için taş kağıt makas de.');return;}
+ const sen=h,ben=sec(['taş','kağıt','makas']),yener={'taş':'makas','kağıt':'taş','makas':'kağıt'};
  oyunYazi=`Sen ${SIMGE[sen]}   Ben ${SIMGE[ben]}`;oyunYaziBitis=now()+4000;
  if(sen===ben){setMod('saskin',3000);soyle(`İkimiz de ${ben}! Berabere.`);}
  else if(yener[ben]===sen){skor.ben++;setMod('mutlu',3000);S.cik();soyle(`Ben ${ben} seçtim, kazandım! Skor ${skor.ben} ${skor.sen}.`);}
