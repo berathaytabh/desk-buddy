@@ -611,7 +611,7 @@ async function basla(){
  try{ac=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
  dinleBaslat();
  try{await document.documentElement.requestFullscreen();}catch(e){}
- try{screen.orientation.lock('landscape').catch(()=>{});}catch(e){}
+ try{screen.orientation.lock('any').catch(()=>{});}catch(e){}
  kilit();S.selam();sonEtk=now();
  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{konum.e=p.coords.latitude;konum.b=p.coords.longitude;},()=>{});
  kameraBaslat();
