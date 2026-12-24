@@ -8,7 +8,10 @@ canvas{display:block;width:100vw;height:100vh}
 #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#3ff0ff;font:26px system-ui,sans-serif;background:#000}
 #start small{font-size:16px;opacity:.6}
 video{display:none}
-#tema{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:16px;padding:24px;background:rgba(0,0,0,.85)}
+#tema{position:fixed;inset:0;display:none;align-items:center;align-content:center;justify-content:center;flex-wrap:wrap;gap:12px;padding:24px;background:rgba(0,0,0,.85);overflow:auto}
+@media (orientation:portrait){#tema{align-content:flex-start}#tema button{min-width:40%;padding:14px 12px;font-size:19px}}
+#tema .kapat{flex:1 1 100%;max-width:none;border-color:#888;color:#ccc}
+#ayar .kapat{position:sticky;bottom:12px;z-index:3;display:block;margin-left:auto;margin-right:auto;box-shadow:0 0 0 8px #0b0b0b}
 #ayar{position:fixed;inset:0;display:none;overflow:auto;padding:20px 24px;background:#0b0b0b;color:#ddd;font:18px system-ui,sans-serif}
 #ayar h2{margin:0 0 12px;color:#3ff0ff}
 #ayar .sat{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #222}
@@ -121,7 +124,7 @@ async function voskKur(){if(voskRec||voskYuk)return;voskYuk=true;
    const unk=(ham.match(/\[unk\]/g)||[]).length,n=t.split(' ').length;if(unk>=n)return;
    const ws=(m.result.result||[]).filter(x=>x.word!=='[unk]');if(ws.length){const g=ws.reduce((a,x)=>a+(x.conf||0),0)/ws.length;if(g<(n<2?.92:.8))return;}
    komut(t);});
-  voskRec=rec;if(durum.startsWith('Ses modeli'))durum='';
+  rec.__sr=sctx.sampleRate;voskRec=rec;if(durum.startsWith('Ses modeli'))durum='';
  }catch(e){durum='Ses modeli yüklenemedi';}voskYuk=false;}
 async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
  adKelime().forEach(w=>{if(!KELIMELER.includes(w))KELIMELER.unshift(w);});
@@ -134,6 +137,7 @@ async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
    if(soruKayit){kayitParca(d);return;}if(voskRec){try{voskRec.acceptWaveform(e.inputBuffer);}catch(err){}}};
   src.connect(node);node.connect(sctx.destination);try{await sctx.resume();}catch(e){}
   dinliyor=true;durum='';
+  if(voskRec&&voskRec.__sr!==sctx.sampleRate)voskRec=null;
   if(canliAktif())canliBaglan();else voskKur();
  }catch(e){tanima=null;durum='Dinleme açılamadı: '+(e.message||e);}
 }
@@ -141,7 +145,7 @@ async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
 // ---- Canlı sohbet (Gemini Live): her şeyi duyar, doğal Türkçe sesle konuşur ----
 const CANLI_MODEL='models/gemini-3.8-live';
 const canli={ws:null,hazir:false,handle:null,deneme:0,sade:false,oynat:0,kaynak:[],kapatiyorum:false,sonHata:''};
-const canliAktif=()=>!!(AYAR.canli&&AYAR.dinle&&anahtar());
+const canliAktif=()=>!!(AYAR.canli&&AYAR.dinle&&anahtar()&&document.visibilityState!=='hidden');
 const canliHazir=()=>!!(canli.ws&&canli.hazir);
 function canliSistem(){const d=new Date();
  return `Sen ${AYAR.robotAd}'sın: masada duran bir tabletin ekranında yaşayan, iki parlak gözü olan sevimli, şakacı ve biraz sataşkan bir robot arkadaşsın. Sahibinin adı ${AYAR.isim||'Berat'}. İzmir'desiniz. Şu an ${d.toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}, saat ${d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})}.
@@ -149,7 +153,7 @@ Kurallar:
 - Her zaman Türkçe konuş. Cevapların çok kısa olsun: bir ya da iki cümle. Uzun açıklama yapma, liste okuma.
 - Sıcak, esprili, oyuncu ol. Arada sataş, oyuna çağır.
 - Konuşurken duygun değişince "duygu" aracını çağır (mutlu, sevgi, saskin, kizgin, uzgun, uykulu, dans, dusun).
-- Hava durumu, haber, maç sonucu gibi güncel şeyler için Google aramasını kullan.
+- Hava sorulunca hava_durumu, haber sorulunca haberler, bilgi sorulunca ansiklopedi aracını çağır; gelen bilgiyi kısaca, doğal bir dille anlat. Diğer güncel şeyler için Google aramasını dene.
 - Taş kağıt makas istenirse "tas_kagit_makas" aracını çağır ve sus; oyunu uygulama yönetir.
 - Ne gördüğün sorulursa ya da görmen gerekirse "kameraya_bak" aracını çağır.
 - Ortamdaki konuşma sana yönelik değilse (insanlar kendi aralarında konuşuyorsa, televizyon, şarkı, telefon görüşmesi) cevap verme, sessiz kal. Sana seslenildiğinde ya da sana bir şey sorulduğunda cevap ver.
@@ -159,7 +163,10 @@ function canliKurulum(){const set={model:CANLI_MODEL,generationConfig:{responseM
    {name:'duygu',description:'Yüz ifadeni değiştirir.',parameters:{type:'OBJECT',properties:{ifade:{type:'STRING',enum:['mutlu','sevgi','saskin','kizgin','uzgun','uykulu','dans','dusun']}},required:['ifade']}},
    {name:'tas_kagit_makas',description:'Kamerayla taş kağıt makas oyununu başlatır.'},
    {name:'kameraya_bak',description:'Kameradan o anki görüntüyü alır, böylece karşındakini görürsün.'},
-   {name:'uyu',description:'Kullanıcı uyumanı isterse uyku moduna geçer.'}]}],
+   {name:'uyu',description:'Kullanıcı uyumanı isterse uyku moduna geçer.'},
+   {name:'hava_durumu',description:'Hava durumunu getirir: şu an, bugün, yarın, öbür gün (sıcaklık, durum, yağış ihtimali). Hava sorulunca MUTLAKA bunu çağır. Başka şehir sorulursa sehir ver.',parameters:{type:'OBJECT',properties:{sehir:{type:'STRING',description:'Şehir adı; boşsa bulunduğumuz yer (İzmir)'}}}},
+   {name:'haberler',description:'Türkiye gündeminden son haber başlıklarını getirir. Konu verilirse o konudaki haberleri getirir.',parameters:{type:'OBJECT',properties:{konu:{type:'STRING'}}}},
+   {name:'ansiklopedi',description:'Bir kişi, yer, kavram ya da olay hakkında Vikipedi özetini getirir.',parameters:{type:'OBJECT',properties:{konu:{type:'STRING'}},required:['konu']}}]}],
   inputAudioTranscription:{},outputAudioTranscription:{}};
  if(!canli.sade){set.generationConfig.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:'Puck'}}};set.tools.push({googleSearch:{}});set.proactivity={proactiveAudio:true};set.contextWindowCompression={slidingWindow:{}};set.sessionResumption=canli.handle?{handle:canli.handle}:{};}
  return {setup:set};}
@@ -201,11 +208,36 @@ function canliMesaj(m){
    else if(f.name==='tas_kagit_makas'){setTimeout(oyunBaslat,300);r={sonuc:'Oyun başladı, sus; oyunu uygulama yönetiyor.'};}
    else if(f.name==='kameraya_bak'){const k=kareAl();if(k){canliGonder({realtimeInput:{video:{data:k,mimeType:'image/jpeg'}}});r={sonuc:'Kameradan bir kare gönderildi, ona bakarak cevap ver.'};}else r={sonuc:'Kamera açık değil.'};}
    else if(f.name==='uyu'){setTimeout(()=>setMod('uyku'),2500);}
+   else if(f.name==='hava_durumu'||f.name==='haberler'||f.name==='ansiklopedi'){setMod('dusun');tgt.x=.7;tgt.y=-.7;cev.push(canliBilgi(f).then(x=>{setMod('normal');return {id:f.id,name:f.name,response:x};}));continue;}
    cev.push({id:f.id,name:f.name,response:r});}
-  canliGonder({toolResponse:{functionResponses:cev}});}}
+  Promise.all(cev).then(a=>canliGonder({toolResponse:{functionResponses:a}}));}}
+async function canliBilgi(f){const a=f.args||{};const zaman=ms=>new Promise((_,no)=>setTimeout(()=>no(new Error('zaman aşımı')),ms));
+ try{
+  if(f.name==='hava_durumu'){let e=konum.e,b=konum.b,yer='İzmir';
+   if(a.sehir&&!/izmir|burada|^$/i.test(a.sehir.trim())){const g=await Promise.race([fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name='+encodeURIComponent(a.sehir)).then(r=>r.json()),zaman(8000)]);if(g.results&&g.results[0]){e=g.results[0].latitude;b=g.results[0].longitude;yer=g.results[0].name;}}
+   const j=(e===konum.e&&b===konum.b)?await Promise.race([havaAl(),zaman(8000)]):await Promise.race([fetch(`https://api.open-meteo.com/v1/forecast?latitude=${e}&longitude=${b}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&forecast_days=3&timezone=auto`).then(r=>r.json()),zaman(8000)]);
+   return {yer,ozet:havaOzet(j)};}
+  if(f.name==='haberler'){const u=a.konu?'https://news.google.com/rss/search?q='+encodeURIComponent(a.konu)+'&hl=tr&gl=TR&ceid=TR:tr':'https://news.google.com/rss?hl=tr&gl=TR&ceid=TR:tr';
+   const j=await Promise.race([fetch('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(u)).then(r=>r.json()),zaman(9000)]);
+   return {basliklar:(j.items||[]).slice(0,6).map(x=>x.title)};}
+  if(f.name==='ansiklopedi'){const q=await Promise.race([fetch('https://tr.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=1&srsearch='+encodeURIComponent(a.konu)).then(r=>r.json()),zaman(8000)]);
+   const bas=q.query&&q.query.search&&q.query.search[0];if(!bas)return {sonuc:'Bulunamadı'};
+   const o=await Promise.race([fetch('https://tr.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(bas.title)).then(r=>r.json()),zaman(8000)]);
+   return {baslik:bas.title,ozet:(o.extract||'').slice(0,900)};}
+ }catch(e){return {hata:'Bilgi alınamadı: '+(e.message||e)};}return {sonuc:'yok'};}
 function canliSoyle(t){canliGonder({realtimeInput:{text:t}});}
 
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){try{sctx&&sctx.resume();ac&&ac.resume();}catch(e){}}});
+let arkaPlan=false;
+document.addEventListener('visibilitychange',async()=>{
+ if(document.visibilityState==='hidden'){arkaPlan=true;
+  // başka uygulamalar (WhatsApp, arama) mikrofonu ve kamerayı kullanabilsin
+  try{canliKapat();}catch(e){}try{micAkis&&micAkis.getTracks().forEach(x=>x.stop());}catch(e){}micAkis=null;tanima=null;dinliyor=false;
+  try{vid.srcObject&&vid.srcObject.getTracks().forEach(x=>x.stop());}catch(e){}
+  try{sctx&&sctx.close();}catch(e){}sctx=null;return;}
+ try{ac&&ac.resume();}catch(e){}
+ if(arkaPlan){arkaPlan=false;canli.deneme=0;
+  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:false});vid.srcObject=st;await vid.play();}catch(e){}
+  dinleBaslat();}});
 const sec=a=>a[Math.random()*a.length|0];
 const SAKALAR=['Bilgisayar neden üşümüş? Çünkü pencereleri açık kalmış!','Karides neden utangaçmış? Çünkü kabuğuna çekilmiş!','Robotlar neden hiç acıkmaz? Çünkü hep şarjlıdırlar!','Balıklar neden internete giremez? Çünkü ağa takılırlar!','Tembel robot ne der? Bugün pil yok!','Fare neden bilgisayardan korkmuş? Çünkü klavyede kedi tuşu varmış sanmış!'];
 const KARIDES=['Karidesler büyüdükçe eski kabuklarını çıkarır, buna kabuk değiştirme denir.','Neocaridina karidesleri yaklaşık yirmi ile yirmi altı derece arası suyu sever.','Karidesler akvaryumun temizlikçisidir, yosun ve artıkları yerler.','Dişi karidesler yumurtalarını karınlarının altında taşır.'];
@@ -337,7 +369,7 @@ cv.addEventListener('pointerup',e=>{if(!bas)return;const sure=now()-bas.t,oksama
 // ---- Tema menüsü (saate dokun) ----
 const tm=document.getElementById('tema');
 let menuAcilis=0;
-function temaMenu(){menuAcilis=now();tm.innerHTML='';TEMALAR.forEach(x=>{const b=document.createElement('button');b.textContent=x.ad;b.style.color=x.renk;
+function temaMenu(){menuAcilis=now();tm.innerHTML='';{const x=document.createElement('button');x.className='kapat';x.textContent='✕ Kapat';x.onclick=ev=>{ev.stopPropagation();tm.style.display='none';};tm.appendChild(x);}TEMALAR.forEach(x=>{const b=document.createElement('button');b.textContent=x.ad;b.style.color=x.renk;
  b.onclick=ev=>{ev.stopPropagation();if(now()-menuAcilis<600)return;T=x;try{localStorage.setItem('tema',x.ad);}catch(e){}tm.style.display='none';setMod('mutlu',1500);S.cik();};tm.appendChild(b);});
  const kb=document.createElement('button');kb.textContent=anahtar()?'Yapay zekâ: açık':'Yapay zekâ anahtarı';kb.style.color='#fff';
  kb.onclick=ev=>{ev.stopPropagation();if(now()-menuAcilis<600)return;const k=prompt('Gemini API anahtarını yapıştır (silmek için boş bırak):',anahtar());if(k!==null){try{k.trim()?localStorage.setItem('gkey',k.trim()):localStorage.removeItem('gkey');}catch(e){}}tm.style.display='none';};tm.appendChild(kb);
@@ -372,7 +404,7 @@ function ayarAc(){ayarAcilis=now();const eskiAd=AYAR.robotAd,eskiDinle=AYAR.dinl
   else if(o.tip==='t'){d.innerHTML=`<span>${o.ad}</span><input type="text" value="${AYAR[o.k].replace(/"/g,'')}" style="font-size:20px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff">`;const x=d.querySelector('input');x.oninput=()=>{AYAR[o.k]=x.value.trim()||'Kıvılcım';};}
   else{d.innerHTML=`<span>${o.ad}</span><input type="checkbox" ${AYAR[o.k]?'checked':''}>`;const c=d.querySelector('input');c.onchange=()=>{AYAR[o.k]=c.checked;};}
   d.addEventListener('click',ev=>ev.stopPropagation());ap.appendChild(d);});
- const k=document.createElement('button');k.textContent='Kaydet ve kapat';k.onclick=ev=>{ev.stopPropagation();if(now()-ayarAcilis<600)return;ayarKaydet();ap.style.display='none';clearInterval(ayarCiz);if(ayarEski()){try{sessionStorage.setItem('otobaslat','1');}catch(e){}location.reload();return;}setMod('mutlu',1200);S.cik();};ap.appendChild(k);
+ const k=document.createElement('button');k.textContent='Kaydet ve kapat';k.className='kapat';k.onclick=ev=>{ev.stopPropagation();if(now()-ayarAcilis<600)return;ayarKaydet();ap.style.display='none';clearInterval(ayarCiz);if(ayarEski()){try{sessionStorage.setItem('otobaslat','1');}catch(e){}location.reload();return;}setMod('mutlu',1200);S.cik();};ap.appendChild(k);
  const n=document.createElement('p');n.textContent='Mavi çubuk şu anki seviye, kırmızı çizgi eşik. Ses: çubuk çizgiyi geçince tepki verir. Işık: çubuk çizginin altına inince karanlık sayılır.';ap.appendChild(n);
  ap.style.display='block';
  clearInterval(ayarCiz);ayarCiz=setInterval(()=>{ap.querySelectorAll('.olc').forEach((el,i)=>{const o=AYAR_LISTE.filter(x=>x.olcu)[i];el.querySelector('u').style.width=o.olcu()+'%';el.querySelector('s').style.left=o.esik()+'%';});},150);}
