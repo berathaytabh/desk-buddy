@@ -102,7 +102,11 @@ async function dahiliSoyle(t,kalin){konusuyor=true;
   if(!kalin&&ac){try{const src=ac.createMediaElementSource(a),g=ac.createGain(),o=ac.createOscillator(),og=ac.createGain();o.frequency.value=38;og.gain.value=.35;g.gain.value=.65;o.connect(og).connect(g.gain);src.connect(g).connect(ac.destination);o.start();a.onended=()=>o.stop();}catch(e){}}
   await new Promise(ok=>{const s=a.onended;a.onended=()=>{s&&s();ok();};a.onerror=ok;a.play().catch(ok);});konusuyor=false;}
  catch(e){konusuyor=false;telefonSoyle(t);}}
-function soyle(t){if(!AYAR.konus)return;if(canliHazir()&&!oyun){canliSoyle('[SÖYLE] '+t);return;}const tip=AYAR.sesTip||'telefon';
+let canliKuyruk=[];
+const canliCokuk=()=>canli.deneme>=4;
+function soyle(t){if(!AYAR.konus)return;
+ if(canliAktif()&&!canliCokuk()){if(canliHazir())canliSoyle('[SÖYLE] '+t);else{canliKuyruk.push({t,z:now()});if(canliKuyruk.length>3)canliKuyruk.shift();}return;}
+ const tip=AYAR.sesTip||'telefon';
  if(tip!=='bip'&&ac)ton(900,1400,.07,'sine',.08);
  if(tip==='bip')bipKonus(t);else if(tip==='telefon')telefonSoyle(t);else dahiliSoyle(t,tip==='kalin');}
 
@@ -119,7 +123,7 @@ async function voskKur(){if(voskRec||voskYuk)return;voskYuk=true;
   const model=await Vosk.createModel('https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-tr-0.3.tar.gz');
   const rec=new model.KaldiRecognizer(sctx.sampleRate,JSON.stringify(KELIMELER));
   try{rec.setWords(true);}catch(e){}
-  rec.on('result',m=>{if(konusuyor||!m.result||canliHazir())return;const ham=(m.result.text||'').trim(),t=ham.replace(/\[unk\]/g,' ').replace(/\s+/g,' ').trim();if(!t)return;
+  rec.on('result',m=>{if(konusuyor||!m.result||(canliAktif()&&!canliCokuk()))return;const ham=(m.result.text||'').trim(),t=ham.replace(/\[unk\]/g,' ').replace(/\s+/g,' ').trim();if(!t)return;
    // yanlış anlamayı azalt: anlaşılmayan kelime çoksa ya da güven düşükse hiçbir şey yapma
    const unk=(ham.match(/\[unk\]/g)||[]).length,n=t.split(' ').length;if(unk>=n)return;
    const ws=(m.result.result||[]).filter(x=>x.word!=='[unk]');if(ws.length){const g=ws.reduce((a,x)=>a+(x.conf||0),0)/ws.length;if(g<(n<2?.92:.8))return;}
@@ -134,6 +138,7 @@ async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
   const src=sctx.createMediaStreamSource(ms),node=sctx.createScriptProcessor(4096,1,1);
   node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);sesSeviye(d);if(konusuyor)return;
    if(canliHazir()){canliSesGonder(d);return;}
+   if(canliAktif()&&!canliCokuk())return;
    if(soruKayit){kayitParca(d);return;}if(voskRec){try{voskRec.acceptWaveform(e.inputBuffer);}catch(err){}}};
   src.connect(node);node.connect(sctx.destination);try{await sctx.resume();}catch(e){}
   dinliyor=true;durum='';
@@ -195,7 +200,7 @@ setInterval(()=>{if(sctx&&canli.oynat&&sctx.currentTime>canli.oynat+.35){canli.o
  if(dinliyor){if(canliAktif()&&!canli.ws&&canli.deneme<4)canliBaglan();if(!canliAktif()&&canli.ws)canliKapat();if(!canliAktif()&&!voskRec)voskKur();}},250);
 function kareAl(){try{const c=document.createElement('canvas');c.width=320;c.height=240;c.getContext('2d').drawImage(vid,0,0,320,240);return c.toDataURL('image/jpeg',.7).split(',')[1];}catch(e){return null;}}
 function canliMesaj(m){
- if(m.setupComplete){canli.hazir=true;canli.deneme=0;if(durum.startsWith('Canlı'))durum='';return;}
+ if(m.setupComplete){canli.hazir=true;canli.deneme=0;if(durum.startsWith('Canlı'))durum='';const z=now();canliKuyruk.filter(x=>z-x.z<10000).forEach(x=>canliSoyle('[SÖYLE] '+x.t));canliKuyruk=[];return;}
  if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)canli.handle=m.sessionResumptionUpdate.newHandle;
  if(m.goAway){setTimeout(()=>{if(canli.ws){try{canli.ws.close();}catch(e){}}},500);}
  const sc=m.serverContent;
@@ -651,7 +656,7 @@ function dongu(){const t=now();
   else if(r===4){setMod('dans',2500);sarki();}
   else if(r===5){setMod('mutlu',2000);S.konus();soyle('Hadi bir şey sor bana!');}
   else{setMod('uykulu',2500);S.esne();soyle('Çok sessizsin... Uyuyacağım ama!');}}
- if(mod==='normal'&&t>sonrakiOto){const r=Math.random();if(r<.5){S.konus();setMod('mutlu',900);}else if(r<.8){setMod('saskin',400);S.sas();}else{S.cik();setMod('mutlu',1200);}sonrakiOto=t+15000+Math.random()*25000;}
+ if(mod==='normal'&&t>sonrakiOto){const r=Math.random();if(r<.5){if(!canliAktif())S.konus();setMod('mutlu',900);}else if(r<.8){setMod('saskin',400);S.sas();}else{S.cik();setMod('mutlu',1200);}sonrakiOto=t+15000+Math.random()*25000;}
  if(mod==='uyku'&&t>sonrakiOto){S.horul();sonrakiOto=t+4000;}
  for(const k in tgt)cur[k]+=(tgt[k]-cur[k])*.18;
  let bl=1;if(mod!=='uyku'){if(t>sonrakiBlink){blinkBas=t;sonrakiBlink=t+(mod==='uykulu'?1500:2500)+Math.random()*4000;}const d=(t-blinkBas)/(mod==='uykulu'?400:170);if(d<1)bl=Math.abs(2*d-1)*.92+.08;}
