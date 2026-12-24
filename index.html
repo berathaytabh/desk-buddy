@@ -29,7 +29,7 @@ video{display:none}
 <div id="start">Başlatmak için dokun<small>Kamera ve konum izni sorarsa "İzin ver"</small></div>
 <script type="module">
 // ---- AYARLAR (istersen değiştir) ----
-const AYAR={canli:true,sesTip:'telefon',sataskan:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,isim:'Berat',enlem:38.42,boylam:27.14};
+const AYAR={canli:true,canliSes:'Puck',sesTip:'telefon',sataskan:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,isim:'Berat',enlem:38.42,boylam:27.14};
 try{Object.assign(AYAR,JSON.parse(localStorage.getItem('ayarlar')||'{}'));}catch(e){}
 const ayarKaydet=()=>{try{const {enlem,boylam,isim,...a}=AYAR;localStorage.setItem('ayarlar',JSON.stringify(a));}catch(e){}};
 const sesEsik=()=>.45-AYAR.sesHas*.04,isikEsik=()=>5+AYAR.isikHas*4,jestEsik=()=>.9-AYAR.jestHas*.05;
@@ -149,6 +149,8 @@ async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
 
 // ---- Canlı sohbet (Gemini Live): her şeyi duyar, doğal Türkçe sesle konuşur ----
 const CANLI_MODEL='models/gemini-3.8-live';
+const CANLI_SESLER={Puck:'Puck: neşeli, enerjik',Charon:'Charon: sakin, bilgili',Fenrir:'Fenrir: heyecanlı',Orus:'Orus: kalın, sağlam',Enceladus:'Enceladus: yumuşak, fısıltılı',Iapetus:'Iapetus: net, düzgün',Algenib:'Algenib: boğuk, pürüzlü',Achird:'Achird: arkadaş canlısı',Sadachbia:'Sadachbia: canlı, kıpır kıpır',Umbriel:'Umbriel: rahat, sıcak'};
+function canliSesDegisti(){canli.handle=null;canli.sade=false;canli.deneme=0;canliKapat();}
 const canli={ws:null,hazir:false,handle:null,deneme:0,sade:false,oynat:0,kaynak:[],kapatiyorum:false,sonHata:''};
 const canliAktif=()=>!!(AYAR.canli&&AYAR.dinle&&anahtar()&&document.visibilityState!=='hidden');
 const canliHazir=()=>!!(canli.ws&&canli.hazir);
@@ -173,13 +175,13 @@ function canliKurulum(){const set={model:CANLI_MODEL,generationConfig:{responseM
    {name:'haberler',description:'Türkiye gündeminden son haber başlıklarını getirir. Konu verilirse o konudaki haberleri getirir.',parameters:{type:'OBJECT',properties:{konu:{type:'STRING'}}}},
    {name:'ansiklopedi',description:'Bir kişi, yer, kavram ya da olay hakkında Vikipedi özetini getirir.',parameters:{type:'OBJECT',properties:{konu:{type:'STRING'}},required:['konu']}}]}],
   inputAudioTranscription:{},outputAudioTranscription:{}};
- if(!canli.sade){set.generationConfig.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:'Puck'}}};set.tools.push({googleSearch:{}});set.proactivity={proactiveAudio:true};set.contextWindowCompression={slidingWindow:{}};set.sessionResumption=canli.handle?{handle:canli.handle}:{};}
+ if(!canli.sade){set.generationConfig.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:AYAR.canliSes||'Puck'}}};set.tools.push({googleSearch:{}});set.proactivity={proactiveAudio:true};set.contextWindowCompression={slidingWindow:{}};set.sessionResumption=canli.handle?{handle:canli.handle}:{};}
  return {setup:set};}
 function canliBaglan(){if(canli.ws||!canliAktif())return;canli.hazir=false;canli.kapatiyorum=false;if(!durum||durum.startsWith('Canlı'))durum='Canlı sohbet bağlanıyor...'+(canli.deneme?' ('+canli.deneme+'. deneme: '+canli.sonHata.slice(0,60)+')':'');
  let ws;try{ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(anahtar()));}catch(e){return;}
  canli.ws=ws;ws.onopen=()=>{ws.send(JSON.stringify(canliKurulum()));};
- ws.onmessage=async ev=>{let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text());}catch(e){return;}canliMesaj(m);};
- ws.onclose=ev=>{const idi=canli.hazir;canli.ws=null;canli.hazir=false;canliSus();
+ ws.onmessage=async ev=>{if(canli.ws!==ws)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text());}catch(e){return;}canliMesaj(m);};
+ ws.onclose=ev=>{if(canli.ws!==ws)return;const idi=canli.hazir;canli.ws=null;canli.hazir=false;canliSus();
   if(canli.kapatiyorum||!canliAktif())return;
   if(!idi){canli.deneme++;canli.sonHata=ev.reason||('kod '+ev.code);if(canli.deneme===2)canli.sade=true;
    if(canli.deneme>=4){durum='Canlı sohbet bağlanamadı ('+canli.sonHata.slice(0,80)+'). Eski dinleme açıldı.';voskKur();setTimeout(()=>{canli.deneme=2;canliBaglan();},300000);return;}}
@@ -390,6 +392,7 @@ tm.addEventListener('click',()=>{if(now()-menuAcilis<600)return;tm.style.display
 const ap=document.getElementById('ayar');let ayarAcilis=0,ayarCiz=null,ayarEski=()=>false;
 const AYAR_LISTE=[
  {k:'canli',ad:'Canlı sohbet (Gemini Live): her söyleneni duyar, doğal sesle konuşur',tip:'a'},
+ {k:'canliSes',ad:'Canlı sohbet sesi (seç, sonra ▶ Dene)',tip:'s',sec:CANLI_SESLER},
  {k:'sesTip',ad:'Ses (canlı sohbet kapalıyken)',tip:'s',sec:SES_TIP},
  {k:'sataskan',ad:'Sataşkan: ilgilenmeyince oyuna çağırsın',tip:'a'},
  {k:'robotAd',ad:'Robotun adı (bu isimle ya da "Dostum" diye seslen)',tip:'t'},
@@ -405,7 +408,7 @@ function ayarAc(){ayarAcilis=now();const eskiAd=AYAR.robotAd,eskiDinle=AYAR.dinl
   if(o.tip==='k'){d.innerHTML=`<span>${o.ad}: <b>${AYAR[o.k]}</b></span><input type="range" min="1" max="10" value="${AYAR[o.k]}">`+(o.olcu?'<i class="olc"><u></u><s></s></i>':'');
    const r=d.querySelector('input'),b=d.querySelector('b');r.oninput=()=>{AYAR[o.k]=+r.value;b.textContent=r.value;};}
   else if(o.tip==='s'){d.innerHTML=`<span>${o.ad}</span><select style="font-size:18px;padding:8px;border-radius:8px;background:#111;color:#fff;border:1px solid #444">${Object.entries(o.sec).map(([k,v])=>`<option value="${k}" ${AYAR[o.k]===k?'selected':''}>${v}</option>`).join('')}</select><button type="button" style="margin-left:8px">▶ Dene</button>`;
-   const se=d.querySelector('select');se.onchange=()=>{AYAR[o.k]=se.value;};d.querySelector('button').onclick=ev=>{ev.stopPropagation();ev.preventDefault();try{ac&&ac.resume();}catch(e){}soyle('Merhaba! Ben '+AYAR.robotAd+'. Hadi oynayalım!');};}
+   const se=d.querySelector('select');se.onchange=()=>{AYAR[o.k]=se.value;if(o.k==='canliSes')canliSesDegisti();};d.querySelector('button').onclick=ev=>{ev.stopPropagation();ev.preventDefault();try{ac&&ac.resume();}catch(e){}if(o.k==='canliSes'){if(!canliAktif()){durum='Canlı sohbet kapalı ya da yapay zekâ anahtarı yok';return;}canliSesDegisti();soyle('Merhaba! Ben '+AYAR.robotAd+'. Sesim böyle, beğendin mi?');}else soyle('Merhaba! Ben '+AYAR.robotAd+'. Hadi oynayalım!');};}
   else if(o.tip==='t'){d.innerHTML=`<span>${o.ad}</span><input type="text" value="${AYAR[o.k].replace(/"/g,'')}" style="font-size:20px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff">`;const x=d.querySelector('input');x.oninput=()=>{AYAR[o.k]=x.value.trim()||'Kıvılcım';};}
   else{d.innerHTML=`<span>${o.ad}</span><input type="checkbox" ${AYAR[o.k]?'checked':''}>`;const c=d.querySelector('input');c.onchange=()=>{AYAR[o.k]=c.checked;};}
   d.addEventListener('click',ev=>ev.stopPropagation());ap.appendChild(d);});
