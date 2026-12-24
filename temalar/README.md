@@ -17,3 +17,9 @@ Her tema bu klasörde bir `.json` dosyasıdır. Yeni tema eklemek için:
 | `guvenlik` | Fütüristik tek göz (Güvenlik teması) | `true` |
 
 Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
+
+
+## Esinlenilen açık kaynak yüzler
+- **Stack-chan** teması: [stack-chan/stack-chan](https://github.com/stack-chan/stack-chan) (Apache-2.0) yüzünden esinlenilerek yeniden çizildi.
+- **Emoji** teması: [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) (MIT) gibi duyguya göre emoji gösterir; emojiler cihazın kendi emoji yazı tipinden gelir.
+- **RoboEyes** teması: [FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes) göz kütüphanesinin görünümünden esinlenilerek sıfırdan yazıldı.

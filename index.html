@@ -548,10 +548,38 @@ function yabanciCiz(t,tema,bl=1){if(!devre)devre=devreYap();const pr=yabanci?HUD
  if(tema){ctx.fillStyle=`rgba(${pr[2]},.6)`;ctx.fillText(new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'})+(uyk?'  ·  BEKLEMEDE':''),W/2,H*.93);}
  else{ctx.fillStyle=`rgba(185,182,255,${.5+.5*Math.sin(t/300)})`;ctx.fillText('KİMLİK DOĞRULANAMADI',W/2,H*.93);}}
 
+// ---- Stack-chan tarzı: siyah ekranda beyaz yuvarlak gözler ve konuşunca açılan ağız ----
+function stackCiz(t,bl){const F=Math.min(W,H),c=T.renk||'#fff',r=F*.065,ox=cur.x*F*.035,oy=cur.y*F*.025,ey=CY-F*.06;ctx.fillStyle=c;ctx.strokeStyle=c;ctx.lineCap='round';
+ for(const sd of [-1,1]){const x=W/2+sd*F*.3+ox,y=ey+oy;
+  if(mod==='uyku'||bl<.25){ctx.lineWidth=F*.018;ctx.beginPath();ctx.moveTo(x-r,y);ctx.lineTo(x+r,y);ctx.stroke();}
+  else if(cur.mutlu>.5){ctx.lineWidth=F*.03;ctx.beginPath();ctx.arc(x,y+r*.5,r*.9,Math.PI*1.15,Math.PI*1.85);ctx.stroke();}
+  else if(mod==='uykulu'){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI);ctx.fill();}
+  else{ctx.beginPath();ctx.ellipse(x,y,r,r*Math.max(.15,bl),0,0,Math.PI*2);ctx.fill();}
+  // kaşlar: kızgın, üzgün, şaşkın
+  const ky=y-r*1.9;ctx.lineWidth=F*.014;
+  if(mod==='kizgin'){ctx.beginPath();ctx.moveTo(x-sd*r*1.1,ky-r*.4);ctx.lineTo(x+sd*r*1.1,ky+r*.4);ctx.stroke();}
+  else if(mod==='uzgun'){ctx.beginPath();ctx.moveTo(x-sd*r*1.1,ky+r*.4);ctx.lineTo(x+sd*r*1.1,ky-r*.3);ctx.stroke();}
+  else if(mod==='saskin'&&sd>0){ctx.beginPath();ctx.moveTo(x-r,ky-r*.3);ctx.lineTo(x+r,ky-r*.3);ctx.stroke();}}
+ const mw=F*.2,mh=konusuyor?F*(.02+.07*Math.abs(Math.sin(t/90))*(.6+.4*Math.sin(t/37))):(mod==='saskin'?F*.06:F*.018),my=CY+F*.2+oy;
+ ctx.fillStyle=c;if(mod==='saskin'&&!konusuyor){ctx.beginPath();ctx.ellipse(W/2+ox,my,F*.035,mh/2,0,0,Math.PI*2);ctx.fill();}else rr(W/2+ox-mw/2,my-mh/2,mw,mh,Math.min(mh/2,F*.01)),ctx.fill();}
+// ---- Emoji tarzı (xiaozhi gibi): duyguya göre değişen büyük emoji ----
+const EMOJI={normal:'🙂',mutlu:'😄',sevgi:'😍',saskin:'😲',kizgin:'😠',uykulu:'😪',uyku:'😴',dusun:'🤔',dinle:'🧐',dans:'🥳',uzgun:'😢',bayil:'😵'};
+function emojiCiz(t,bl){const F=Math.min(W,H),e=konusuyor&&mod==='normal'?((t/220|0)%2?'😮':'🙂'):(EMOJI[mod]||'🙂'),b=konusuyor?1+.035*Math.sin(t/80):1+.015*Math.sin(t/600);
+ ctx.save();ctx.translate(W/2+cur.x*F*.06,CY+cur.y*F*.04);ctx.scale(b,b*(bl<.3&&mod==='normal'?.92:1));ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`${Math.round(F*.55)}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`;ctx.fillText(e,0,0);ctx.restore();ctx.textBaseline='alphabetic';}
+// ---- RoboEyes tarzı: yuvarlatılmış kare gözler, kapak açılarıyla ruh hali ----
+function roboCiz(t,bl){const F=Math.min(W,H),c=T.renk||'#e8f8ff',w0=F*.3,h0=F*.3,rad=F*.06,gap=F*.1;let sx=0,sy=0;
+ if(mod==='saskin')sx=Math.sin(t/45)*F*.02;if(mod==='dans'||mod==='mutlu'&&konusuyor)sy=Math.sin(t/50)*F*.012;
+ for(const sd of [-1,1]){const merak=Math.max(0,cur.x*sd)*.25,w=w0,h=(mod==='uyku'?F*.03:h0*(1+merak))*Math.max(.06,bl),x=W/2+sd*(w0/2+gap/2)+cur.x*F*.12+sx,y=CY+cur.y*F*.08+sy;
+  ctx.fillStyle=c;rr(x-w/2,y-h/2,w,h,Math.min(rad,h/2));ctx.fill();if(h<F*.05)continue;ctx.fillStyle='#000';
+  if(mod==='uykulu'){ctx.beginPath();ctx.moveTo(x-w/2-2,y-h/2-2);ctx.lineTo(x+w/2+2,y-h/2-2);if(sd<0)ctx.lineTo(x-w/2-2,y);else ctx.lineTo(x+w/2+2,y);ctx.closePath();ctx.fill();}
+  else if(mod==='kizgin'){ctx.beginPath();ctx.moveTo(x-w/2-2,y-h/2-2);ctx.lineTo(x+w/2+2,y-h/2-2);if(sd<0)ctx.lineTo(x+w/2+2,y);else ctx.lineTo(x-w/2-2,y);ctx.closePath();ctx.fill();}
+  else if(cur.mutlu>.5||mod==='sevgi'){const o=h*.55;rr(x-w/2-2,y+h/2-o,w+4,h,rad*1.4);ctx.fill();}
+  else if(mod==='uzgun'){ctx.beginPath();ctx.moveTo(x-w/2-2,y-h/2-2);ctx.lineTo(x+w/2+2,y-h/2-2);if(sd<0)ctx.lineTo(x+w/2+2,y-h*.1);else ctx.lineTo(x-w/2-2,y-h*.1);ctx.closePath();ctx.fill();}}}
 function ciz(t,bl){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
- if(T.guvenlik)yabanciCiz(t,true,bl);else{goz(W/2-(EW/2+GAP/2),CY,-1,bl,t);goz(W/2+(EW/2+GAP/2),CY,1,bl,t);}
+ if(T.tip==='stackchan')stackCiz(t,bl);else if(T.tip==='emoji')emojiCiz(t,bl);else if(T.tip==='roboeyes')roboCiz(t,bl);
+ else if(T.guvenlik)yabanciCiz(t,true,bl);else{goz(W/2-(EW/2+GAP/2),CY,-1,bl,t);goz(W/2+(EW/2+GAP/2),CY,1,bl,t);}
  if(T.piksel){ctx.fillStyle='#000';const g=Math.max(6,EW/9);for(let gx=0;gx<W;gx+=g)ctx.fillRect(gx,0,g*.22,H);for(let gy=0;gy<H;gy+=g)ctx.fillRect(0,gy,W,g*.22);}
- if(T.agiz&&!T.guvenlik){const my=CY+EH*.75+cur.y*EH*.2,mx=W/2+cur.x*EW*.3,mw=EW*.5;ctx.strokeStyle=T.renk;ctx.fillStyle=T.renk;ctx.lineWidth=EW*.07;ctx.lineCap='round';ctx.beginPath();
+ if(T.agiz&&!T.guvenlik&&!T.tip){const my=CY+EH*.75+cur.y*EH*.2,mx=W/2+cur.x*EW*.3,mw=EW*.5;ctx.strokeStyle=T.renk;ctx.fillStyle=T.renk;ctx.lineWidth=EW*.07;ctx.lineCap='round';ctx.beginPath();
   if(mod==='saskin'){ctx.arc(mx,my,EW*.12,0,Math.PI*2);ctx.stroke();}
   else if(cur.mutlu>.5){ctx.arc(mx,my-mw*.4,mw*.6,Math.PI*.2,Math.PI*.8);ctx.stroke();}
   else if(mod==='kizgin'){ctx.arc(mx,my+mw*.5,mw*.6,Math.PI*1.25,Math.PI*1.75);ctx.stroke();}
