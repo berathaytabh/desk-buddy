@@ -29,7 +29,7 @@ video{display:none}
 <div id="start">Başlatmak için dokun<small>Kamera ve konum izni sorarsa "İzin ver"</small></div>
 <script type="module">
 // ---- AYARLAR (istersen değiştir) ----
-const AYAR={canli:true,canliSes:'Puck',sesTip:'telefon',sataskan:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,isim:'Berat',enlem:38.42,boylam:27.14};
+const AYAR={canli:true,canliSes:'Puck',sevimli:0,kenney:true,sesTip:'telefon',sataskan:true,robotAd:'Kıvılcım',ara:false,sesHas:6,isikHas:4,jestHas:6,alkis:true,irkil:true,isik:true,jestler:true,selam:true,ayna:true,konus:true,dinle:true,isim:'Berat',enlem:38.42,boylam:27.14};
 try{Object.assign(AYAR,JSON.parse(localStorage.getItem('ayarlar')||'{}'));}catch(e){}
 const ayarKaydet=()=>{try{const {enlem,boylam,isim,...a}=AYAR;localStorage.setItem('ayarlar',JSON.stringify(a));}catch(e){}};
 const sesEsik=()=>.45-AYAR.sesHas*.04,isikEsik=()=>5+AYAR.isikHas*4,jestEsik=()=>.9-AYAR.jestHas*.05;
@@ -71,7 +71,13 @@ function setMod(m,sure){mod=m;Object.assign(tgt,P[m]);modBitis=sure?now()+sure:0
 // ---- Sesler (kendi robot dili) ----
 let ac=null,sesBitis=0;
 function ton(f1,f2,d,tip='sine',v=.25,gec=0){if(!ac)return;const t=ac.currentTime+gec,o=ac.createOscillator(),g=ac.createGain();o.type=tip;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);sesBitis=Math.max(sesBitis,now()+(gec+d)*1000+300);}
-const S={
+// ---- Kenney.nl serbest (CC0) robot sesleri: sesler/ klasöründe ----
+const KSES={selam:['highUp','twoTone1'],cik:['powerUp2','pepSound1'],sas:['phaseJump1'],homur:['lowDown'],esne:['phaserDown1'],konus:['threeTone1','pepSound3'],mir:['slime'],ates:['laserRetro']};
+const kTampon={};let kYuk=null;
+function kenneyYukle(){if(kYuk||!ac)return kYuk;kYuk=Promise.all([...new Set(Object.values(KSES).flat())].map(n=>fetch('sesler/'+n+'.ogg').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(x=>{kTampon[n]=x;}).catch(()=>{})));return kYuk;}
+function kCal(tur){if(AYAR.kenney===false||!ac)return false;const l=(KSES[tur]||[]).filter(n=>kTampon[n]);if(!l.length){kenneyYukle();return false;}
+ try{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=kTampon[l[Math.random()*l.length|0]];g.gain.value=.55;s.connect(g).connect(ac.destination);s.start();return true;}catch(e){return false;}}
+const S0={
  cik(){ton(700,1400,.12);ton(900,1800,.12,'sine',.22,.14);},
  sas(){ton(400,1600,.18,'triangle',.25);},
  mir(){for(let i=0;i<6;i++)ton(110+Math.random()*25,95,.07,'triangle',.2,i*.07);},
@@ -81,6 +87,7 @@ const S={
  horul(){ton(90,140,.8,'triangle',.07);},
  selam(){ton(600,1200,.1);ton(800,1000,.1,'sine',.2,.12);ton(1000,1600,.15,'sine',.2,.24);}
 };
+const S=new Proxy(S0,{get:(o,k)=>()=>{if(!kCal(k))o[k]&&o[k]();}});
 let konusuyor=false;
 // ---- Ses tipleri (hepsi erkek/robot, kadın sesi yok) ----
 const SES_TIP={robot:'Robot (dahili erkek ses, robotik)',kalin:'Kalın robot (dahili erkek ses)',telefon:'Telefonun sesi, kalınlaştırılmış',bip:'Sadece bip-bop (kelime yok)'};
@@ -199,7 +206,7 @@ function canliSesGonder(d){const oran=sctx.sampleRate/16000,n=Math.floor(d.lengt
  canliGonder({realtimeInput:{audio:{data:b64(new Uint8Array(o.buffer)),mimeType:'audio/pcm;rate=16000'}}});}
 function canliCal(b){const bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
  const p=new Int16Array(u.buffer,0,u.length>>1),buf=sctx.createBuffer(1,p.length,24000),c=buf.getChannelData(0);for(let i=0;i<p.length;i++)c[i]=p[i]/32768;
- const src=sctx.createBufferSource();src.buffer=buf;src.connect(sctx.destination);const t0=Math.max(sctx.currentTime+.05,canli.oynat);src.start(t0);canli.oynat=t0+buf.duration;
+ const src=sctx.createBufferSource(),hz=[1,1.07,1.14,1.2][AYAR.sevimli|0]||1;src.buffer=buf;src.playbackRate.value=hz;src.connect(sctx.destination);const t0=Math.max(sctx.currentTime+.05,canli.oynat);src.start(t0);canli.oynat=t0+buf.duration/hz;
  canli.kaynak.push(src);src.onended=()=>{canli.kaynak=canli.kaynak.filter(x=>x!==src);};konusuyor=true;sonEtk=now();}
 function canliSus(){canli.kaynak.forEach(x=>{try{x.stop();}catch(e){}});canli.kaynak=[];canli.oynat=0;}
 setInterval(()=>{if(sctx&&canli.oynat&&sctx.currentTime>canli.oynat+.35){canli.oynat=0;konusuyor=false;}
@@ -397,6 +404,8 @@ const ap=document.getElementById('ayar');let ayarAcilis=0,ayarCiz=null,ayarEski=
 const AYAR_LISTE=[
  {k:'canli',ad:'Canlı sohbet (Gemini Live): her söyleneni duyar, doğal sesle konuşur',tip:'a'},
  {k:'canliSes',ad:'Canlı sohbet sesi (seç, sonra ▶ Dene)',tip:'s',sec:CANLI_SESLER},
+ {k:'sevimli',ad:'Sevimlilik (sesi inceltip hızlandırır, ▶ Dene ile dinle)',tip:'s',sec:{0:'Normal',1:'Biraz sevimli',2:'Sevimli',3:'Çok sevimli'}},
+ {k:'kenney',ad:'Robot tepki sesleri (Kenney.nl, serbest lisans)',tip:'a'},
  {k:'sesTip',ad:'Ses (canlı sohbet kapalıyken)',tip:'s',sec:SES_TIP},
  {k:'sataskan',ad:'Sataşkan: ilgilenmeyince oyuna çağırsın',tip:'a'},
  {k:'robotAd',ad:'Robotun adı (bu isimle ya da "Dostum" diye seslen)',tip:'t'},
@@ -411,8 +420,8 @@ function ayarAc(){ayarAcilis=now();const eskiAd=AYAR.robotAd,eskiDinle=AYAR.dinl
  AYAR_LISTE.forEach(o=>{const d=document.createElement('label');d.className='sat';
   if(o.tip==='k'){d.innerHTML=`<span>${o.ad}: <b>${AYAR[o.k]}</b></span><input type="range" min="1" max="10" value="${AYAR[o.k]}">`+(o.olcu?'<i class="olc"><u></u><s></s></i>':'');
    const r=d.querySelector('input'),b=d.querySelector('b');r.oninput=()=>{AYAR[o.k]=+r.value;b.textContent=r.value;};}
-  else if(o.tip==='s'){d.innerHTML=`<span>${o.ad}</span><select style="font-size:18px;padding:8px;border-radius:8px;background:#111;color:#fff;border:1px solid #444">${Object.entries(o.sec).map(([k,v])=>`<option value="${k}" ${AYAR[o.k]===k?'selected':''}>${v}</option>`).join('')}</select><button type="button" style="margin-left:8px">▶ Dene</button>`;
-   const se=d.querySelector('select');se.onchange=()=>{AYAR[o.k]=se.value;if(o.k==='canliSes')canliSesDegisti();};d.querySelector('button').onclick=ev=>{ev.stopPropagation();ev.preventDefault();try{ac&&ac.resume();}catch(e){}if(o.k==='canliSes'){if(!canliAktif()){durum='Canlı sohbet kapalı ya da yapay zekâ anahtarı yok';return;}canliSesDegisti();soyle('Merhaba! Ben '+AYAR.robotAd+'. Sesim böyle, beğendin mi?');}else soyle('Merhaba! Ben '+AYAR.robotAd+'. Hadi oynayalım!');};}
+  else if(o.tip==='s'){d.innerHTML=`<span>${o.ad}</span><select style="font-size:18px;padding:8px;border-radius:8px;background:#111;color:#fff;border:1px solid #444">${Object.entries(o.sec).map(([k,v])=>`<option value="${k}" ${String(AYAR[o.k])===String(k)?'selected':''}>${v}</option>`).join('')}</select><button type="button" style="margin-left:8px">▶ Dene</button>`;
+   const se=d.querySelector('select');se.onchange=()=>{AYAR[o.k]=o.k==='sevimli'?+se.value:se.value;if(o.k==='canliSes')canliSesDegisti();};d.querySelector('button').onclick=ev=>{ev.stopPropagation();ev.preventDefault();try{ac&&ac.resume();}catch(e){}if(o.k==='canliSes'){if(!canliAktif()){durum='Canlı sohbet kapalı ya da yapay zekâ anahtarı yok';return;}canliSesDegisti();soyle('Merhaba! Ben '+AYAR.robotAd+'. Sesim böyle, beğendin mi?');}else soyle('Merhaba! Ben '+AYAR.robotAd+'. Hadi oynayalım!');};}
   else if(o.tip==='t'){d.innerHTML=`<span>${o.ad}</span><input type="text" value="${AYAR[o.k].replace(/"/g,'')}" style="font-size:20px;padding:8px;border-radius:8px;border:1px solid #444;background:#111;color:#fff">`;const x=d.querySelector('input');x.oninput=()=>{AYAR[o.k]=x.value.trim()||'Kıvılcım';};}
   else{d.innerHTML=`<span>${o.ad}</span><input type="checkbox" ${AYAR[o.k]?'checked':''}>`;const c=d.querySelector('input');c.onchange=()=>{AYAR[o.k]=c.checked;};}
   d.addEventListener('click',ev=>ev.stopPropagation());ap.appendChild(d);});
@@ -684,7 +693,7 @@ async function basla(){
  dinleBaslat();
  try{await document.documentElement.requestFullscreen();}catch(e){}
  try{screen.orientation.lock('any').catch(()=>{});}catch(e){}
- kilit();S.selam();sonEtk=now();
+ kenneyYukle();kilit();S.selam();sonEtk=now();
  if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{konum.e=p.coords.latitude;konum.b=p.coords.longitude;},()=>{});
  kameraBaslat();
  if((AYAR.sesTip||'telefon')!=='bip'&&AYAR.sesTip!=='telefon')piperHazirla().catch(()=>{});

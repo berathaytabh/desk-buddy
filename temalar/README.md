@@ -23,3 +23,6 @@ Tabletde temayı değiştirmek için ekranın altındaki saate dokun.
 - **Stack-chan** teması: [stack-chan/stack-chan](https://github.com/stack-chan/stack-chan) (Apache-2.0) yüzünden esinlenilerek yeniden çizildi.
 - **Emoji** teması: [78/xiaozhi-esp32](https://github.com/78/xiaozhi-esp32) (MIT) gibi duyguya göre emoji gösterir; emojiler cihazın kendi emoji yazı tipinden gelir.
 - **RoboEyes** teması: [FluxGarage/RoboEyes](https://github.com/FluxGarage/RoboEyes) göz kütüphanesinin görünümünden esinlenilerek sıfırdan yazıldı.
+
+## Sesler
+- `sesler/` klasöründeki robot tepki sesleri **Kenney.nl** "Digital Audio" ve "Sci-fi Sounds" paketlerinden alındı (CC0, serbest lisans). Ayrıntı: `sesler/LICENSE-kenney.txt`.
