@@ -150,8 +150,8 @@ async function dinleBaslat(){if(!AYAR.dinle||tanima)return;tanima=true;
 // ---- Canlı sohbet (Gemini Live): her şeyi duyar, doğal Türkçe sesle konuşur ----
 const CANLI_MODEL='models/gemini-3.8-live';
 const CANLI_SESLER={Puck:'Puck: neşeli, enerjik',Charon:'Charon: sakin, bilgili',Fenrir:'Fenrir: heyecanlı',Orus:'Orus: kalın, sağlam',Enceladus:'Enceladus: yumuşak, fısıltılı',Iapetus:'Iapetus: net, düzgün',Algenib:'Algenib: boğuk, pürüzlü',Achird:'Achird: arkadaş canlısı',Sadachbia:'Sadachbia: canlı, kıpır kıpır',Umbriel:'Umbriel: rahat, sıcak'};
-function canliSesDegisti(){canli.handle=null;canli.sade=false;canli.deneme=0;canliKapat();}
-const canli={ws:null,hazir:false,handle:null,deneme:0,sade:false,oynat:0,kaynak:[],kapatiyorum:false,sonHata:''};
+function canliSesDegisti(){canli.handle=null;canli.kademe=Math.min(canli.kademe||0,1);canli.deneme=0;canliKapat();}
+const canli={ws:null,hazir:false,handle:null,deneme:0,kademe:0,oynat:0,kaynak:[],kapatiyorum:false,sonHata:''};
 const canliAktif=()=>!!(AYAR.canli&&AYAR.dinle&&anahtar()&&document.visibilityState!=='hidden');
 const canliHazir=()=>!!(canli.ws&&canli.hazir);
 function canliSistem(){const d=new Date();
@@ -175,7 +175,11 @@ function canliKurulum(){const set={model:CANLI_MODEL,generationConfig:{responseM
    {name:'haberler',description:'Türkiye gündeminden son haber başlıklarını getirir. Konu verilirse o konudaki haberleri getirir.',parameters:{type:'OBJECT',properties:{konu:{type:'STRING'}}}},
    {name:'ansiklopedi',description:'Bir kişi, yer, kavram ya da olay hakkında Vikipedi özetini getirir.',parameters:{type:'OBJECT',properties:{konu:{type:'STRING'}},required:['konu']}}]}],
   inputAudioTranscription:{},outputAudioTranscription:{}};
- if(!canli.sade){set.generationConfig.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:AYAR.canliSes||'Puck'}}};set.tools.push({googleSearch:{}});set.proactivity={proactiveAudio:true};set.contextWindowCompression={slidingWindow:{}};set.sessionResumption=canli.handle?{handle:canli.handle}:{};}
+ // kademe 0: her şey; 1: Google araması ve proactivity yok ama SES SEÇİMİ VAR; 2: en sade
+ const kd=canli.kademe||0;
+ if(kd<2)set.generationConfig.speechConfig={voiceConfig:{prebuiltVoiceConfig:{voiceName:AYAR.canliSes||'Puck'}}};
+ if(kd<1){set.tools.push({googleSearch:{}});set.proactivity={proactiveAudio:true};}
+ if(kd<2){set.contextWindowCompression={slidingWindow:{}};set.sessionResumption=canli.handle?{handle:canli.handle}:{};}
  return {setup:set};}
 function canliBaglan(){if(canli.ws||!canliAktif())return;canli.hazir=false;canli.kapatiyorum=false;if(!durum||durum.startsWith('Canlı'))durum='Canlı sohbet bağlanıyor...'+(canli.deneme?' ('+canli.deneme+'. deneme: '+canli.sonHata.slice(0,60)+')':'');
  let ws;try{ws=new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key='+encodeURIComponent(anahtar()));}catch(e){return;}
@@ -183,7 +187,7 @@ function canliBaglan(){if(canli.ws||!canliAktif())return;canli.hazir=false;canli
  ws.onmessage=async ev=>{if(canli.ws!==ws)return;let m;try{m=JSON.parse(typeof ev.data==='string'?ev.data:await ev.data.text());}catch(e){return;}canliMesaj(m);};
  ws.onclose=ev=>{if(canli.ws!==ws)return;const idi=canli.hazir;canli.ws=null;canli.hazir=false;canliSus();
   if(canli.kapatiyorum||!canliAktif())return;
-  if(!idi){canli.deneme++;canli.sonHata=ev.reason||('kod '+ev.code);if(canli.deneme===2)canli.sade=true;
+  if(!idi){canli.deneme++;canli.sonHata=ev.reason||('kod '+ev.code);canli.kademe=Math.min(2,canli.deneme);
    if(canli.deneme>=4){durum='Canlı sohbet bağlanamadı ('+canli.sonHata.slice(0,80)+'). Eski dinleme açıldı.';voskKur();setTimeout(()=>{canli.deneme=2;canliBaglan();},300000);return;}}
   setTimeout(canliBaglan,idi?800:3000);};
  ws.onerror=()=>{};}
@@ -202,7 +206,7 @@ setInterval(()=>{if(sctx&&canli.oynat&&sctx.currentTime>canli.oynat+.35){canli.o
  if(dinliyor){if(canliAktif()&&!canli.ws&&canli.deneme<4)canliBaglan();if(!canliAktif()&&canli.ws)canliKapat();if(!canliAktif()&&!voskRec)voskKur();}},250);
 function kareAl(){try{const c=document.createElement('canvas');c.width=320;c.height=240;c.getContext('2d').drawImage(vid,0,0,320,240);return c.toDataURL('image/jpeg',.7).split(',')[1];}catch(e){return null;}}
 function canliMesaj(m){
- if(m.setupComplete){canli.hazir=true;canli.deneme=0;if(durum.startsWith('Canlı'))durum='Canlı sohbet hazır'+(canli.sade?' (sade)':'');setTimeout(()=>{if(durum.startsWith('Canlı sohbet hazır'))durum='';},4000);const z=now();canliKuyruk.filter(x=>z-x.z<10000).forEach(x=>canliSoyle('[SÖYLE] '+x.t));canliKuyruk=[];return;}
+ if(m.setupComplete){canli.hazir=true;canli.deneme=0;if(durum.startsWith('Canlı'))durum='Canlı sohbet hazır'+(canli.kademe?' (kademe '+canli.kademe+(canli.kademe>=2?', ses seçimi kapalı':'')+')':'')+' · ses: '+(canli.kademe>=2?'varsayılan':(AYAR.canliSes||'Puck'));setTimeout(()=>{if(durum.startsWith('Canlı sohbet hazır'))durum='';},4000);const z=now();canliKuyruk.filter(x=>z-x.z<10000).forEach(x=>canliSoyle('[SÖYLE] '+x.t));canliKuyruk=[];return;}
  if(m.sessionResumptionUpdate&&m.sessionResumptionUpdate.resumable&&m.sessionResumptionUpdate.newHandle)canli.handle=m.sessionResumptionUpdate.newHandle;
  if(m.goAway){setTimeout(()=>{if(canli.ws){try{canli.ws.close();}catch(e){}}},500);}
  const sc=m.serverContent;
@@ -232,7 +236,7 @@ async function canliBilgi(f){const a=f.args||{};const zaman=ms=>new Promise((_,n
    const o=await Promise.race([fetch('https://tr.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(bas.title)).then(r=>r.json()),zaman(8000)]);
    return {baslik:bas.title,ozet:(o.extract||'').slice(0,900)};}
  }catch(e){return {hata:'Bilgi alınamadı: '+(e.message||e)};}return {sonuc:'yok'};}
-function canliSoyle(t){canliGonder({realtimeInput:{text:t}});}
+function canliSoyle(t){canliGonder({clientContent:{turns:[{role:'user',parts:[{text:t}]}],turnComplete:true}});}
 
 let arkaPlan=false;
 document.addEventListener('visibilitychange',async()=>{
